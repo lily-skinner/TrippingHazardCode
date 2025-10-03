@@ -50,6 +50,33 @@ void moveForward() {
   Serial.println("Moving forward");
 }
 
+void moveBackward() {
+  setMotor(FL_PWM, FL_DIR, motorSpeed, true);
+  setMotor(FR_PWM, FR_DIR, motorSpeed, false);
+  setMotor(BL_PWM, BL_DIR, motorSpeed, true);
+  setMotor(BR_PWM, BR_DIR, motorSpeed, false);
+  //Add your code to control the other motors.
+  Serial.println("Moving backward");
+}
+
+void moveLeft() {
+  setMotor(FL_PWM, FL_DIR, motorSpeed, false);
+  setMotor(FR_PWM, FR_DIR, motorSpeed, true);
+  setMotor(BL_PWM, BL_DIR, motorSpeed, true);
+  setMotor(BR_PWM, BR_DIR, motorSpeed, false);
+  //Add your code to control the other motors.
+  Serial.println("Moving left");
+}
+
+void moveRight() {
+  setMotor(FL_PWM, FL_DIR, motorSpeed, true);
+  setMotor(FR_PWM, FR_DIR, motorSpeed, false);
+  setMotor(BL_PWM, BL_DIR, motorSpeed, false);
+  setMotor(BR_PWM, BR_DIR, motorSpeed, true);
+  //Add your code to control the other motors.
+  Serial.println("Moving right");
+}
+
 void setup() {
   Serial.begin(115200);
   // DO NOT block on while(!Serial); we want it to run even without a PC attached
@@ -99,6 +126,10 @@ void serve(WiFiClient& c){
 void route(WiFiClient& c,const String& path,const String& q){
   if(path=="/"||path=="") { handleRoot(c); return; }
   if(path=="/forward")    { handleForward(c); return; }
+  if(path=="/backward")   { handleBackward(c); return; }
+  if(path=="/left")       { handleLeft(c); return; }
+  if(path=="/right")      { handleRight(c); return; }
+
   // sendText(c,"404\n");
 }
 
