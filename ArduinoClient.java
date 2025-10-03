@@ -31,20 +31,20 @@ public class ArduinoClient {
                 if (userInput.equalsIgnoreCase("W")) { // forward
                     url += "forward";
                     readyToSendRequest = true;
-                } else if (userInput.equalsIgnoreCase("A")) { // backward
+                } else if (userInput.equalsIgnoreCase("S")) { // backwards
                     url += "backwards";
                     readyToSendRequest = true;
-                } else if (userInput.equalsIgnoreCase("S")) { // left
+                } else if (userInput.equalsIgnoreCase("A")) { // left
                     url += "left";
                     readyToSendRequest = true;
                 } else if (userInput.equalsIgnoreCase("D")) { // right
                     url += "right";
                     readyToSendRequest = true;
                 } else if (userInput.equalsIgnoreCase("Q")) { // turn left
-                    url += "rightSpot";
+                    url += "leftSpot";
                     readyToSendRequest = true;
                 } else if (userInput.equalsIgnoreCase("E")) { // turn right
-                    url += "leftSpot";
+                    url += "rightSpot";
                     readyToSendRequest = true;
                 } else if (userInput.equalsIgnoreCase("X")) { // stop
                     url += "stop";

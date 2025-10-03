@@ -50,7 +50,7 @@ void moveForward() {
   Serial.println("Moving forward");
 }
 
-void moveBackward() {
+void moveBackwards() {
   setMotor(FL_PWM, FL_DIR, motorSpeed, true);
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, true);
@@ -73,6 +73,24 @@ void moveRight() {
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
+  //Add your code to control the other motors.
+  Serial.println("Moving right");
+}
+
+void moveLeftSpot() {
+  setMotor(FL_PWM, FL_DIR, motorSpeed, true);
+  setMotor(FR_PWM, FR_DIR, motorSpeed, true);
+  setMotor(BL_PWM, BL_DIR, motorSpeed, true);
+  setMotor(BR_PWM, BR_DIR, motorSpeed, true);
+  //Add your code to control the other motors.
+  Serial.println("Moving left");
+}
+
+void moveRightSpot() {
+  setMotor(FL_PWM, FL_DIR, motorSpeed, false);
+  setMotor(FR_PWM, FR_DIR, motorSpeed, false);
+  setMotor(BL_PWM, BL_DIR, motorSpeed, false);
+  setMotor(BR_PWM, BR_DIR, motorSpeed, false);
   //Add your code to control the other motors.
   Serial.println("Moving right");
 }
@@ -126,10 +144,12 @@ void serve(WiFiClient& c){
 void route(WiFiClient& c,const String& path,const String& q){
   if(path=="/"||path=="") { handleRoot(c); return; }
   if(path=="/forward")    { handleForward(c); return; }
-  if(path=="/backward")   { handleBackward(c); return; }
+  if(path=="/backwards")  { handleBackwards(c); return; }
   if(path=="/left")       { handleLeft(c); return; }
   if(path=="/right")      { handleRight(c); return; }
-
+  if(path=="/leftSpot")   { handleLeftSpot(c); return; }
+  if(path=="/rightSpot")  { handleRightSpot(c); return; }
+  if(path=="/stop")      { handleStop(c); return; }
   // sendText(c,"404\n");
 }
 
@@ -149,6 +169,84 @@ void handleForward(WiFiClient& client){
   moveForward();
     // Minimal well-formed HTTP response
   const char body[] = "Moved Forward";
+
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/html\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: "); client.print(sizeof(body) - 1); client.print("\r\n\r\n");
+  client.print(body);
+    delay(1);
+}
+
+void handleBackwards(WiFiClient& client){
+  moveBackwards();
+    // Minimal well-formed HTTP response
+  const char body[] = "Moved Backwards";
+
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/html\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: "); client.print(sizeof(body) - 1); client.print("\r\n\r\n");
+  client.print(body);
+    delay(1);
+}
+
+void handleRight(WiFiClient& client){
+  moveRight();
+    // Minimal well-formed HTTP response
+  const char body[] = "Moved Right";
+
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/html\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: "); client.print(sizeof(body) - 1); client.print("\r\n\r\n");
+  client.print(body);
+    delay(1);
+}
+
+void handleLeft(WiFiClient& client){
+  moveLeft();
+    // Minimal well-formed HTTP response
+  const char body[] = "Moved Left";
+
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/html\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: "); client.print(sizeof(body) - 1); client.print("\r\n\r\n");
+  client.print(body);
+    delay(1);
+}
+
+void handleRightSpot(WiFiClient& client){
+  moveRightSpot();
+    // Minimal well-formed HTTP response
+  const char body[] = "Moved Right";
+
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/html\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: "); client.print(sizeof(body) - 1); client.print("\r\n\r\n");
+  client.print(body);
+    delay(1);
+}
+
+void handleLeftSpot(WiFiClient& client){
+  moveLeftSpot();
+    // Minimal well-formed HTTP response
+  const char body[] = "Moved Left";
+
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/html\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: "); client.print(sizeof(body) - 1); client.print("\r\n\r\n");
+  client.print(body);
+    delay(1);
+}
+
+void handleStop(WiFiClient& client){
+  stopAllMotors();
+    // Minimal well-formed HTTP response
+  const char body[] = "Stopped";
 
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
