@@ -7,26 +7,13 @@ import java.util.Scanner;
 
 public class ArduinoClient {
     public static void main(String[] args) throws Exception {
-        // String url = "http://192.168.1.1/";
         Scanner scnr = new Scanner(System.in);
-        // HttpClient client = HttpClient.newBuilder()
-        //         .connectTimeout(Duration.ofSeconds(5))
-        //         .build();
-
-        // HttpRequest req = HttpRequest.newBuilder()
-        //         .uri(URI.create(url))
-        //         .timeout(Duration.ofSeconds(10))
-        //         .GET()
-        //         .build();
-
-        // HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
-        // System.out.println("Body: " + res.body());
         boolean running = true;
         while (running) {
             boolean readyToSendRequest = false;
             System.out.print("All inputs are case insensitive\nW = Forward\nS = Reverse\nA = Drive left\nD = Drive right\nQ = Turn left\nE = Turn right\nX = Stop all motors\nEnter your movement command: ");
             String userInput = scnr.next().trim();
-            String url = "http://192.168.1.1/";
+            String url = "http://192.168.1.1/"; // Starting URL
             if (userInput.length() == 1) {
                 if (userInput.equalsIgnoreCase("W")) { // forward
                     url += "forward";
@@ -61,6 +48,7 @@ public class ArduinoClient {
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
 
+                // Send request
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create(url))
                         .timeout(Duration.ofSeconds(10))

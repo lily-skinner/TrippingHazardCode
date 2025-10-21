@@ -3,12 +3,11 @@
 // Feather M0 WiFi (WINC1500) pins
 const int WINC_CS  = 8, WINC_IRQ = 7, WINC_RST = 4, WINC_EN = 2;
 
-const int FL_PWM = 6,  FL_DIR = 5;     // Front Left Motor
-const int FR_PWM = 9, FR_DIR = 10;
-const int BL_PWM = 18, BL_DIR = 19;
-const int BR_PWM = 11, BR_DIR = 12;
-int motorSpeed = 80;           // Default speed for all motors (range: 0–255)
-char lastMotionCmd = 'x';      // Stores the last direction command (e.g., 'f' for forward)
+const int FL_PWM = 6,  FL_DIR = 5;  // Front Left Motor
+const int FR_PWM = 9, FR_DIR = 10;  // Front Right Motor
+const int BL_PWM = 18, BL_DIR = 19; // Back Left Motor
+const int BR_PWM = 11, BR_DIR = 12; // Back Right Motor
+char lastMotionCmd = 'x';           // Stores the last direction command (e.g., 'f' for forward)
 
 const char ssid[] = "FeatherAP";
 const char pass[] = "psEJdNzZ";     // >= 8 chars for WPA2
@@ -41,58 +40,64 @@ void setMotor(int pwm, int dir, int speed, bool forward) {
   analogWrite(pwm, speed);                  // Set speed using PWM
 }
 
+// Due to the different orientations of the motors, relative direction is opposite for the different sides
+// Front Left forward: false
+// Front Right forward: true
+// Rear Left forward: false
+// Read Right forward: true
+
 void moveForward() {
+  int motorSpeed = 100;
   setMotor(FL_PWM, FL_DIR, motorSpeed, false);
   setMotor(FR_PWM, FR_DIR, motorSpeed, true);
   setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
-  //Add your code to control the other motors.
-  Serial.println("Moving forward");
+  // Serial.println("Moving forward");
 }
 
 void moveBackwards() {
+  int motorSpeed = 100;
   setMotor(FL_PWM, FL_DIR, motorSpeed, true);
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, true);
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
-  //Add your code to control the other motors.
-  Serial.println("Moving backward");
+  // Serial.println("Moving backward");
 }
 
 void moveLeft() {
-  setMotor(FL_PWM, FL_DIR, motorSpeed, false);
+  int motorSpeed = 120;
+  setMotor(FL_PWM, FL_DIR, motorSpeed, true);
   setMotor(FR_PWM, FR_DIR, motorSpeed, true);
-  setMotor(BL_PWM, BL_DIR, motorSpeed, true);
+  setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
-  //Add your code to control the other motors.
-  Serial.println("Moving left");
+  // Serial.println("Moving left");
 }
 
 void moveRight() {
-  setMotor(FL_PWM, FL_DIR, motorSpeed, true);
+  int motorSpeed = 120;
+  setMotor(FL_PWM, FL_DIR, motorSpeed, false);
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
-  setMotor(BL_PWM, BL_DIR, motorSpeed, false);
+  setMotor(BL_PWM, BL_DIR, motorSpeed, true);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
-  //Add your code to control the other motors.
-  Serial.println("Moving right");
+  // Serial.println("Moving right");
 }
 
 void moveLeftSpot() {
+  int motorSpeed = 120;
   setMotor(FL_PWM, FL_DIR, motorSpeed, true);
   setMotor(FR_PWM, FR_DIR, motorSpeed, true);
   setMotor(BL_PWM, BL_DIR, motorSpeed, true);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
-  //Add your code to control the other motors.
-  Serial.println("Moving left");
+  // Serial.println("Moving left");
 }
 
 void moveRightSpot() {
+  int motorSpeed = 120;
   setMotor(FL_PWM, FL_DIR, motorSpeed, false);
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
-  //Add your code to control the other motors.
-  Serial.println("Moving right");
+  // Serial.println("Moving right");
 }
 
 void setup() {
@@ -120,12 +125,11 @@ void setup() {
   Serial.print("AP IP: "); Serial.println(ipToString(WiFi.localIP())); // usually 192.168.1.1
   server.begin();
 
-    // Initialize all four motors
+  // Initialize all four motors
   setupMotor(FL_PWM, FL_DIR);
   setupMotor(FR_PWM, FR_DIR);
   setupMotor(BL_PWM, BL_DIR);
   setupMotor(BR_PWM, BR_DIR);
-  //Add your code to control the other motors.
 
   // Stop all motors initially
   stopAllMotors();
@@ -149,14 +153,13 @@ void route(WiFiClient& c,const String& path,const String& q){
   if(path=="/right")      { handleRight(c); return; }
   if(path=="/leftSpot")   { handleLeftSpot(c); return; }
   if(path=="/rightSpot")  { handleRightSpot(c); return; }
-  if(path=="/stop")      { handleStop(c); return; }
+  if(path=="/stop")       { handleStop(c); return; }
   // sendText(c,"404\n");
 }
 
 void handleRoot(WiFiClient& client){
   // Minimal well-formed HTTP response
   const char body[] = "Initial Page";
-
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -167,9 +170,7 @@ void handleRoot(WiFiClient& client){
 
 void handleForward(WiFiClient& client){
   moveForward();
-    // Minimal well-formed HTTP response
-  const char body[] = "Moved Forward";
-
+  const char body[] = "Moving Forward";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -180,9 +181,7 @@ void handleForward(WiFiClient& client){
 
 void handleBackwards(WiFiClient& client){
   moveBackwards();
-    // Minimal well-formed HTTP response
-  const char body[] = "Moved Backwards";
-
+  const char body[] = "Moving Backwards";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -193,9 +192,7 @@ void handleBackwards(WiFiClient& client){
 
 void handleRight(WiFiClient& client){
   moveRight();
-    // Minimal well-formed HTTP response
-  const char body[] = "Moved Right";
-
+  const char body[] = "Moving Right";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -206,9 +203,7 @@ void handleRight(WiFiClient& client){
 
 void handleLeft(WiFiClient& client){
   moveLeft();
-    // Minimal well-formed HTTP response
-  const char body[] = "Moved Left";
-
+  const char body[] = "Moving Left";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -219,9 +214,7 @@ void handleLeft(WiFiClient& client){
 
 void handleRightSpot(WiFiClient& client){
   moveRightSpot();
-    // Minimal well-formed HTTP response
-  const char body[] = "Moved Right";
-
+  const char body[] = "Moving Right";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -232,9 +225,7 @@ void handleRightSpot(WiFiClient& client){
 
 void handleLeftSpot(WiFiClient& client){
   moveLeftSpot();
-    // Minimal well-formed HTTP response
-  const char body[] = "Moved Left";
-
+  const char body[] = "Moving Left";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -245,9 +236,7 @@ void handleLeftSpot(WiFiClient& client){
 
 void handleStop(WiFiClient& client){
   stopAllMotors();
-    // Minimal well-formed HTTP response
   const char body[] = "Stopped";
-
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
