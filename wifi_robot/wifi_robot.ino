@@ -9,6 +9,10 @@ const int BL_PWM = 18, BL_DIR = 19; // Back Left Motor
 const int BR_PWM = 11, BR_DIR = 12; // Back Right Motor
 char lastMotionCmd = 'x';           // Stores the last direction command (e.g., 'f' for forward)
 
+const int TRIG_PIN = 0;
+const int ECHO_PIN = 1;
+const int stopThreshold = 15;
+
 const char ssid[] = "FeatherAP";
 const char pass[] = "psEJdNzZ";     // >= 8 chars for WPA2
 WiFiServer server(80);
@@ -133,6 +137,10 @@ void setup() {
 
   // Stop all motors initially
   stopAllMotors();
+
+  // Ultrasound sensor pins
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
 }
 
 void serve(WiFiClient& c){
@@ -246,10 +254,33 @@ void handleStop(WiFiClient& client){
 }
 
 void loop() {
+  long distance = getDistance();
+
+  if (distance > 0 && distance <= stopThreshold) {
+    stopAllMotors();
+  } else {
+
+  }
+
+  delay(50);
+
   WiFiClient client = server.available();
   if (!client) return;
 
   client.setTimeout(2000); // 2s read timeout
   serve(client);
   client.stop();
+}
+
+long getDistance() {
+// Sends a "Ping" through the air
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  long duration = pulseIn(ECHO_PIN, HIGH, 38000);
+  long distance = duration * 0.0340 / 2;
+  return distance;
 }
