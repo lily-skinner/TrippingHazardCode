@@ -165,10 +165,27 @@ public class RobotGUI extends JPanel {
             // 3b // TOOD: Remove
             if (button.getPressed()) { // button was pressed and the user is un-pressing the button disabling movement 
                 unpressButtons();
-                System.out.println(robotIP + "/" + "stop"); // TODO: Remove debug code
-                // TODO: Stop all motors here
+                // System.out.println(robotIP + "/" + "stop"); // TODO: Remove debug code
+                HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
+
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create(robotIP + "stop"))
+                        .timeout(Duration.ofSeconds(10))
+                        .GET()
+                        .build();
+
+                HttpResponse<String> res;
+                try {
+                    res = client.send(req, HttpResponse.BodyHandlers.ofString());
+                    System.out.println("Body: " + res.body());
+                } catch (IOException | InterruptedException error) {
+                    error.printStackTrace();
+                }
+                
             } else {
-                System.out.println(robotIP + "/" + button.getHTTPAppend()); // TODO: Remove debug code
+                // System.out.println(robotIP + "/" + button.getHTTPAppend()); // TODO: Remove debug code
                 // 3a // TODO: Remove
                 // un-press all buttons
                 unpressButtons();
