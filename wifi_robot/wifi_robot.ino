@@ -1,4 +1,5 @@
 #include <WiFi101.h>
+#include <ArduinoJson.h>
 
 // Feather M0 WiFi (WINC1500) pins
 const int WINC_CS  = 8, WINC_IRQ = 7, WINC_RST = 4, WINC_EN = 2;
@@ -12,6 +13,19 @@ char lastMotionCmd = 'x';           // Stores the last direction command (e.g., 
 const int TRIG_PIN = 0;
 const int ECHO_PIN = 1;
 const int stopThreshold = 15;
+
+const int PIN_IR_LEFT_DIGITAL = A0; // Left IR sensor digital output pin
+const int PIN_IR_LEFT_ANALOG = A1; // Left IR sensor analog output pin
+const int PIN_IR_RIGHT_DIGITAL = A2; // Right IR sensor digital output pin
+const int PIN_IR_RIGHT_ANALOG = A3; // Right IR sensor analog output pin
+
+// Sensor reading placeholders
+int irLeftDigital = 0;
+int irRightDigital = 0;
+int irLeftAnalog = 0;
+int irRightAnalog = 0;
+
+bool emergencyStopTrigered = false;
 
 const char ssid[] = "FeatherAP";
 const char pass[] = "psEJdNzZ";     // >= 8 chars for WPA2
@@ -56,7 +70,6 @@ void moveForward() {
   setMotor(FR_PWM, FR_DIR, motorSpeed, true);
   setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
-  // Serial.println("Moving forward");
 }
 
 void moveBackwards() {
@@ -65,7 +78,6 @@ void moveBackwards() {
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, true);
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
-  // Serial.println("Moving backward");
 }
 
 void moveLeft() {
@@ -74,7 +86,6 @@ void moveLeft() {
   setMotor(FR_PWM, FR_DIR, motorSpeed, true);
   setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
-  // Serial.println("Moving left");
 }
 
 void moveRight() {
@@ -83,25 +94,20 @@ void moveRight() {
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, true);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
-  // Serial.println("Moving right");
 }
 
-void moveLeftSpot() {
-  int motorSpeed = 120;
+void moveLeftSpot(int motorSpeed) {
   setMotor(FL_PWM, FL_DIR, motorSpeed, true);
   setMotor(FR_PWM, FR_DIR, motorSpeed, true);
   setMotor(BL_PWM, BL_DIR, motorSpeed, true);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
-  // Serial.println("Moving left");
 }
 
-void moveRightSpot() {
-  int motorSpeed = 120;
+void moveRightSpot(int motorSpeed) {
   setMotor(FL_PWM, FL_DIR, motorSpeed, false);
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
-  // Serial.println("Moving right");
 }
 
 void setup() {
@@ -141,6 +147,11 @@ void setup() {
   // Ultrasound sensor pins
   pinMode(TRIG_PIN, OUTPUT);
   pinMode(ECHO_PIN, INPUT);
+
+  pinMode(PIN_IR_LEFT_DIGITAL, INPUT);
+  pinMode(PIN_IR_RIGHT_DIGITAL, INPUT);
+  pinMode(PIN_IR_LEFT_ANALOG, INPUT);
+  pinMode(PIN_IR_RIGHT_ANALOG, INPUT);
 }
 
 void serve(WiFiClient& c){
@@ -162,6 +173,9 @@ void route(WiFiClient& c,const String& path,const String& q){
   if(path=="/leftSpot")   { handleLeftSpot(c); return; }
   if(path=="/rightSpot")  { handleRightSpot(c); return; }
   if(path=="/stop")       { handleStop(c); return; }
+  if(path=="/status")     { handleStatus(c); return; }
+  if(path=="/lightRight") { handleLightRight(c); return; }
+  if(path=="/lightLeft")  { handleLightRight(c); return; }
   // sendText(c,"404\n");
 }
 
@@ -177,6 +191,7 @@ void handleRoot(WiFiClient& client){
 }
 
 void handleForward(WiFiClient& client){
+  emergencyStopTrigered = false;
   moveForward();
   const char body[] = "Moving Forward";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -188,6 +203,7 @@ void handleForward(WiFiClient& client){
 }
 
 void handleBackwards(WiFiClient& client){
+  emergencyStopTrigered = false;
   moveBackwards();
   const char body[] = "Moving Backwards";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -199,6 +215,7 @@ void handleBackwards(WiFiClient& client){
 }
 
 void handleRight(WiFiClient& client){
+  emergencyStopTrigered = false;
   moveRight();
   const char body[] = "Moving Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -210,6 +227,7 @@ void handleRight(WiFiClient& client){
 }
 
 void handleLeft(WiFiClient& client){
+  emergencyStopTrigered = false;
   moveLeft();
   const char body[] = "Moving Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -221,8 +239,9 @@ void handleLeft(WiFiClient& client){
 }
 
 void handleRightSpot(WiFiClient& client){
-  moveRightSpot();
-  const char body[] = "Moving Right";
+  emergencyStopTrigered = false;
+  moveRightSpot(120);
+  const char body[] = "Moving Right Spot";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -232,8 +251,33 @@ void handleRightSpot(WiFiClient& client){
 }
 
 void handleLeftSpot(WiFiClient& client){
-  moveLeftSpot();
-  const char body[] = "Moving Left";
+  emergencyStopTrigered = false;
+  moveLeftSpot(120);
+  const char body[] = "Moving Left Spot";
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/html\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: "); client.print(sizeof(body) - 1); client.print("\r\n\r\n");
+  client.print(body);
+    delay(1);
+}
+
+void handleLightRight(WiFiClient& client){
+  emergencyStopTrigered = false;
+  moveRightSpot(80);
+  const char body[] = "Moving Light Right";
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/html\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: "); client.print(sizeof(body) - 1); client.print("\r\n\r\n");
+  client.print(body);
+    delay(1);
+}
+
+void handleLightLeft(WiFiClient& client){
+  emergencyStopTrigered = false;
+  moveLeftSpot(80);
+  const char body[] = "Moving Light Left";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -253,14 +297,37 @@ void handleStop(WiFiClient& client){
     delay(1);
 }
 
+void handleStatus(WiFiClient& client) {
+  JsonDocument doc;
+  String json;
+
+  doc["sonarDistance"] = getDistance();
+  doc["irRightAnalog"] = irRightAnalog;
+  doc["irRightDigit"] = irRightDigital;
+  doc["irLeftAnalog"] = irLeftAnalog;
+  doc["irLeftDigit"] = irRightDigital;
+
+  serializeJson(doc, json);
+
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/json\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: "); client.print(measureJson(doc)); client.print("\r\n\r\n");
+  client.print(json);
+    delay(1);
+}
+
 void loop() {
   long distance = getDistance();
 
   if (distance > 0 && distance <= stopThreshold) {
     stopAllMotors();
+    emergencyStopTrigered = true;
   } else {
 
   }
+
+  irStuff();
 
   delay(50);
 
@@ -270,6 +337,21 @@ void loop() {
   client.setTimeout(2000); // 2s read timeout
   serve(client);
   client.stop();
+}
+
+void irStuff() {
+  irLeftDigital = digitalRead(PIN_IR_LEFT_DIGITAL);
+  irRightDigital = digitalRead(PIN_IR_RIGHT_DIGITAL);
+  irLeftAnalog = analogRead(PIN_IR_LEFT_ANALOG);
+  irRightAnalog = analogRead(PIN_IR_RIGHT_ANALOG);
+
+  if (irLeftAnalog > 100) {
+    Serial.println("Left hit line!");
+  }
+
+  if (irRightAnalog > 100) {
+    Serial.println("Right hit line!");
+  }
 }
 
 long getDistance() {
