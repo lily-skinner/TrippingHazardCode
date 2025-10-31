@@ -200,7 +200,7 @@ public class RobotGUI extends JPanel {
 
                 // Send request
                 HttpRequest req = HttpRequest.newBuilder()
-                        .uri(URI.create(robotIP))
+                        .uri(URI.create(robotIP + button.getHTTPAppend()))
                         .timeout(Duration.ofSeconds(10))
                         .GET()
                         .build();
