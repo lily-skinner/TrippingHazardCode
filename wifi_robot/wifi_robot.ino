@@ -110,6 +110,24 @@ void moveRightSpot(int motorSpeed) {
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
 }
 
+void lightRight() {
+  int motorSpeedFast = 120;
+  int motorSpeedSlow = 80;
+  setMotor(FL_PWM, FL_DIR, motorSpeedFast, false);
+  setMotor(FR_PWM, FR_DIR, motorSpeedSlow, true);
+  setMotor(BL_PWM, BL_DIR, motorSpeedFast, false);
+  setMotor(BR_PWM, BR_DIR, motorSpeedSlow, true);
+}
+
+void lightLeft() {
+  int motorSpeedFast = 120;
+  int motorSpeedSlow = 80;
+  setMotor(FL_PWM, FL_DIR, motorSpeedSlow, false);
+  setMotor(FR_PWM, FR_DIR, motorSpeedFast, true);
+  setMotor(BL_PWM, BL_DIR, motorSpeedSlow, false);
+  setMotor(BR_PWM, BR_DIR, motorSpeedFast, true);
+}
+
 void setup() {
   Serial.begin(115200);
   // DO NOT block on while(!Serial); we want it to run even without a PC attached
@@ -175,7 +193,7 @@ void route(WiFiClient& c,const String& path,const String& q){
   if(path=="/stop")       { handleStop(c); return; }
   if(path=="/status")     { handleStatus(c); return; }
   if(path=="/lightRight") { handleLightRight(c); return; }
-  if(path=="/lightLeft")  { handleLightRight(c); return; }
+  if(path=="/lightLeft")  { handleLightLeft(c); return; }
   // sendText(c,"404\n");
 }
 
@@ -264,7 +282,7 @@ void handleLeftSpot(WiFiClient& client){
 
 void handleLightRight(WiFiClient& client){
   emergencyStopTrigered = false;
-  moveRightSpot(80);
+  lightRight();
   const char body[] = "Moving Light Right";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
@@ -276,7 +294,7 @@ void handleLightRight(WiFiClient& client){
 
 void handleLightLeft(WiFiClient& client){
   emergencyStopTrigered = false;
-  moveLeftSpot(80);
+  lightLeft();
   const char body[] = "Moving Light Left";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
