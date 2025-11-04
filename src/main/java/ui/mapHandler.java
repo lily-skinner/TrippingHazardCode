@@ -1,3 +1,4 @@
+package src.main.java.ui;
 import java.awt.Point;
 import java.util.ArrayList;
 
