@@ -6,4 +6,4 @@
 2) Disconnect USB cable from the Featherboard and connect the black micro USB cable to the board
 3) Connect the robot to the power supply
 4) Connect to the FeatherAP WiFi network using password "psEJdNzZ"
-5) Compile and run `ArduinoClient.java`
+5) Compile and run `cli.ArduinoClient.java`
