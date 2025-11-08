@@ -5,10 +5,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import data.model.Status;
 
 public class StatusRepository {
-    public Status deserialiseStatus(ObjectMapper mapper, String json) {
+
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    public Status deserialiseStatus(String json) {
         try {
-            Status[] status = mapper.readValue(json, Status[].class);
-            return status[0];
+            return mapper.readValue(json, Status.class);
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }

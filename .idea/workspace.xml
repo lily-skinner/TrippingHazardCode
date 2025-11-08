@@ -4,10 +4,16 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="af395f91-3dd9-46a6-ab50-82fdb84c51a3" name="Changes" comment="Group modifications 3/10">
+    <list default="true" id="af395f91-3dd9-46a6-ab50-82fdb84c51a3" name="Changes" comment="Odysseas">
+      <change afterPath="$PROJECT_DIR$/src/main/java/handler/HttpRequestHandler.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/handler/LineFollowingHandler.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/java/ArduinoClient.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/cli/ArduinoClient.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/cli/ArduinoClient.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/cli/App.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/data/model/Status.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/data/model/Status.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/data/repository/StatusRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/data/repository/StatusRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ui/RobotGUI.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/ui/RobotGUI.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/ui/mapHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/ui/mapHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/wifi_robot/wifi_robot.ino" beforeDir="false" afterPath="$PROJECT_DIR$/wifi_robot/wifi_robot.ino" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -37,24 +43,25 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "git-widget-placeholder": "odysseas",
-    "kotlin-language-version-configured": "true",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "Docker",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Application.App.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;odysseas&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;Docker&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="MoveClassesOrPackagesDialog.RECENTS_KEY">
       <recent name="" />
@@ -80,6 +87,7 @@
       <workItem from="1759495473749" duration="1450000" />
       <workItem from="1759497118813" duration="1335000" />
       <workItem from="1762182368763" duration="2784000" />
+      <workItem from="1762595979939" duration="2850000" />
     </task>
     <task id="LOCAL-00001" summary="Group modifications 3/10">
       <option name="closed" value="true" />
@@ -97,7 +105,15 @@
       <option name="project" value="LOCAL" />
       <updated>1759496680217</updated>
     </task>
-    <option name="localTasksCounter" value="3" />
+    <task id="LOCAL-00003" summary="Odysseas">
+      <option name="closed" value="true" />
+      <created>1762520560037</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1762520560037</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -128,6 +144,7 @@
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="Group modifications 3/10" />
-    <option name="LAST_COMMIT_MESSAGE" value="Group modifications 3/10" />
+    <MESSAGE value="Odysseas" />
+    <option name="LAST_COMMIT_MESSAGE" value="Odysseas" />
   </component>
 </project>
