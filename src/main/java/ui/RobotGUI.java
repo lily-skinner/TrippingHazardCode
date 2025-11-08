@@ -4,11 +4,6 @@ import javax.swing.JFrame;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JPanel;
-<<<<<<< HEAD:RobotGUI.java
-import javax.swing.border.Border;
-=======
-
->>>>>>> origin:src/main/java/ui/RobotGUI.java
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;

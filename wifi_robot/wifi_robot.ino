@@ -122,7 +122,7 @@ void rotateLeft() {
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
 }
 
-// Function to rorate robot right
+// Function to rotate robot right
 void rotateRight() {
   int motorSpeed = 90;
   lastMotionCmd = rightRotation;
@@ -382,9 +382,9 @@ void handleStatus(WiFiClient& client) {
 
   doc["sonarDistance"] = getDistance();
   doc["irRightAnalog"] = irRightAnalog;
-  doc["irRightDigit"] = irRightDigital;
+  doc["irRightDigital"] = irRightDigital;
   doc["irLeftAnalog"] = irLeftAnalog;
-  doc["irLeftDigit"] = irRightDigital;
+  doc["irLeftDigital"] = irLeftDigital;
 
   serializeJson(doc, json);
 
