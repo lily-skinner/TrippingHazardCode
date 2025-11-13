@@ -1,41 +1,90 @@
 package cli;
 
+import java.io.IOException;
+import java.net.http.HttpConnectTimeoutException;
 import java.util.Scanner;
 
 import data.controller.RobotController;
-import data.model.Status;
-import data.repository.StatusRepository;
 
 public class App {
     public static void main() {
         Scanner scanner = new Scanner(System.in);
-        RobotController robotController = new RobotController();
-        StatusRepository statusRepository = new StatusRepository();
 
         while (true) {
             System.out.print("Enter command: ");
             String userInput = scanner.next().trim();
             if (userInput.equalsIgnoreCase("W")) { // forward
-                robotController.moveForward();
+                try {
+                    RobotController.moveForward();
+                } catch (HttpConnectTimeoutException e) {
+                    System.err.println("Connection timed out");
+                } catch (IOException | InterruptedException e) {
+                    System.err.println("A " + e.getClass().getSimpleName() + " occurred. Please try again.");
+                }
             } else if (userInput.equalsIgnoreCase("S")) { // backwards
-                robotController.moveBackwards();
+                try {
+                    RobotController.moveBackwards();
+                } catch (HttpConnectTimeoutException e) {
+                    System.err.println("Connection timed out");
+                } catch (IOException | InterruptedException e) {
+                    System.err.println("A " + e.getClass().getSimpleName() + " occurred. Please try again.");
+                }
             } else if (userInput.equalsIgnoreCase("A")) { // left
-                robotController.moveLeft();
+                try {
+                    RobotController.moveLeft();
+                } catch (HttpConnectTimeoutException e) {
+                    System.err.println("Connection timed out");
+                } catch (IOException | InterruptedException e) {
+                    System.err.println("A " + e.getClass().getSimpleName() + " occurred. Please try again.");
+                }
             } else if (userInput.equalsIgnoreCase("D")) { // right
-                robotController.moveRight();
+                try {
+                    RobotController.moveRight();
+                } catch (HttpConnectTimeoutException e) {
+                    System.err.println("Connection timed out");
+                } catch (IOException | InterruptedException e) {
+                    System.err.println("A " + e.getClass().getSimpleName() + " occurred. Please try again.");
+                }
             } else if (userInput.equalsIgnoreCase("Q")) { // turn left
-                robotController.rotateLeft();
+                try {
+                    RobotController.rotateLeft();
+                } catch (HttpConnectTimeoutException e) {
+                    System.err.println("Connection timed out");
+                } catch (IOException | InterruptedException e) {
+                    System.err.println("A " + e.getClass().getSimpleName() + " occurred. Please try again.");
+                }
             } else if (userInput.equalsIgnoreCase("E")) { // turn right
-                robotController.rotateRight();
+                try {
+                    RobotController.rotateRight();
+                } catch (HttpConnectTimeoutException e) {
+                    System.err.println("Connection timed out");
+                } catch (IOException | InterruptedException e) {
+                    System.err.println("A " + e.getClass().getSimpleName() + " occurred. Please try again.");
+                }
             } else if (userInput.equalsIgnoreCase("X")) { // stop
-                robotController.stop();
+                try {
+                    RobotController.stop();
+                } catch (HttpConnectTimeoutException e) {
+                    System.err.println("Connection timed out");
+                } catch (IOException | InterruptedException e) {
+                    System.err.println("A " + e.getClass().getSimpleName() + " occurred. Please try again.");
+                }
             } else if (userInput.equalsIgnoreCase("P")) { // status
-                Status status = statusRepository.getStatus();
-                if (status != null) {
-                    System.out.println(status);
+                try {
+                    System.out.println(RobotController.getStatus());
+                } catch (HttpConnectTimeoutException e) {
+                    System.err.println("Connection timed out");
+                } catch (IOException | InterruptedException e) {
+                    System.err.println("A " + e.getClass().getSimpleName() + " occurred. Please try again.");
                 }
             } else if (userInput.equalsIgnoreCase("L")) { // follow line
-                robotController.followLine();
+                try {
+                    RobotController.followLine();
+                } catch (HttpConnectTimeoutException e) {
+                    System.err.println("Connection timed out");
+                } catch (IOException | InterruptedException e) {
+                    System.err.println("A " + e.getClass().getSimpleName() + " occurred. Please try again.");
+                }
             } else if (userInput.equalsIgnoreCase("exit")) { // follow line
                 break;
             } else {
