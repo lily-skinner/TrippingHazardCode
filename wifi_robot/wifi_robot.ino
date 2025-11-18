@@ -133,9 +133,30 @@ void rotateRight() {
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
 }
 
+// Function to rotate robot left
+void rotateLeftSharp() {
+  int fastMotorSpeed = 90;
+  int slowMotorSpeed = 70;
+  lastMotionCmd = leftRotation;
+  setMotor(FL_PWM, FL_DIR, slowMotorSpeed, true);
+  setMotor(FR_PWM, FR_DIR, slowMotorSpeed, true);
+  setMotor(BL_PWM, BL_DIR, fastMotorSpeed, true);
+  setMotor(BR_PWM, BR_DIR, fastMotorSpeed, true);
+}
+
+// Function to rotate robot right
+void rotateRightSharp() {
+  int fastMotorSpeed = 90;
+  int slowMotorSpeed = 70;
+  lastMotionCmd = rightRotation;
+  setMotor(FL_PWM, FL_DIR, slowMotorSpeed, false);
+  setMotor(FR_PWM, FR_DIR, slowMotorSpeed, false);
+  setMotor(BL_PWM, BL_DIR, fastMotorSpeed, false);
+  setMotor(BR_PWM, BR_DIR, fastMotorSpeed, false);
+}
+
 // Function to stop all motors
 void stopAllMotors() {
-  followingLine = false;
   lastMotionCmd = stopped;
   setMotor(FL_PWM, FL_DIR, 0, false);
   setMotor(FR_PWM, FR_DIR, 0, true);
@@ -351,6 +372,7 @@ void handleRotateLeft(WiFiClient& client) {
 }
 
 void handleStop(WiFiClient& client) {
+  followingLine = false;
   stopAllMotors();
   const char body[] = "Stopped";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -399,17 +421,13 @@ void handleStatus(WiFiClient& client) {
 }
 
 void loop() {
-  // Read sensor data
-  sonarDistance = getDistance();
-  irLeftDigital = digitalRead(PIN_IR_LEFT_DIGITAL);
-  irRightDigital = digitalRead(PIN_IR_RIGHT_DIGITAL);
-  irLeftAnalog = analogRead(PIN_IR_LEFT_ANALOG);
-  irRightAnalog = analogRead(PIN_IR_RIGHT_ANALOG);
+  readSensorData();
 
   // Emergency stop
   if (lastMotionCmd == forward && sonarDistance > 0 && sonarDistance <= stopThreshold) {
     stopAllMotors();
     emergencyStopTriggered = true;
+    followingLine = false;
   }
 
   if (followingLine) {
@@ -427,13 +445,18 @@ void loop() {
 }
 
 void followLine() {
-  if (irRightAnalog > 75 && irLeftAnalog > 75) {
-    followingLine = false;
+  if (irRightAnalog > 60 && irLeftAnalog > 60) {
     stopAllMotors();
+    delay(500);
+    while(irRightAnalog > 60) {
+      readSensorData();
+      rotateRightSharp();
+    }
+    moveForward();
   } else if (irRightAnalog > 60) {
-    rotateRight();
+    rotateRightSharp();
   } else if (irLeftAnalog > 60) {
-    rotateLeft();
+    rotateLeftSharp();
   } else {
     moveForward();
   }
@@ -450,4 +473,12 @@ int getDistance() {
   int duration = pulseIn(ECHO_PIN, HIGH, 38000);  // Record how long it takes for the ping to reach back the sensor
   int distance = duration * 0.0340 / 2;           // Distance = time * speed of sound in air (divided by two as ping travels the distance twice, from the robot and back to it)
   return distance;
+}
+
+void readSensorData() {
+  sonarDistance = getDistance();
+  irLeftDigital = digitalRead(PIN_IR_LEFT_DIGITAL);
+  irRightDigital = digitalRead(PIN_IR_RIGHT_DIGITAL);
+  irLeftAnalog = analogRead(PIN_IR_LEFT_ANALOG);
+  irRightAnalog = analogRead(PIN_IR_RIGHT_ANALOG);
 }
