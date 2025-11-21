@@ -29,7 +29,10 @@ const char leftRotation = 'q';
 char lastMotionCmd = stopped;         // Stores the last direction command
 const int stopThreshold = 20;         // Threshold emergency stop distance (cm)
 bool emergencyStopTriggered = false;  // True if robot engaged emergency stop
-bool followingLine = false;           // True if robot is following line 
+bool followingLine = false;           // True if robot is following line
+const int irLineThreshold = 90;
+unsigned long previousMillisGoingForward = 0;
+const int onLineCheckFrequency = 5000;
 
 // Sensor reading placeholders
 int sonarDistance = 0;
@@ -69,6 +72,9 @@ void setMotor(int pwm, int dir, int speed, bool forward) {
 
 // Function to move robot forward
 void moveForward() {
+  if (lastMotionCmd != forward) {
+    previousMillisGoingForward = millis();
+  }
   int motorSpeed = 85;
   lastMotionCmd = forward;
   emergencyStopTriggered = false;
@@ -412,6 +418,10 @@ void loop() {
     followingLine = false;
   }
 
+  if (followingLine && lastMotionCmd == forward && millis() - previousMillisGoingForward > onLineCheckFrequency) {
+    checkIfOnLine();
+  }
+
   if (followingLine) {
     followLine();
   }
@@ -427,25 +437,8 @@ void loop() {
 }
 
 void followLine() {
-  int irLineThreshold = 90;
   if (irRightAnalog > irLineThreshold && irLeftAnalog > irLineThreshold) {
-    stopAllMotors();
-    delay(500);
-    readSensorData();
-    if (irRightAnalog > irLineThreshold) {
-      while(irRightAnalog > irLineThreshold || irLeftAnalog > irLineThreshold) {
-        readSensorData();
-        rotateRightSharp();
-      }
-    } else {
-      moveForward();
-      delay(250);
-      while(irRightAnalog <= irLineThreshold) {
-        readSensorData();
-        rotateRight();
-      }
-    }
-    moveForward();
+    handleIntersection();
   } else if (irRightAnalog > irLineThreshold) {
     rotateRightSharp();
   } else if (irLeftAnalog > irLineThreshold) {
@@ -453,6 +446,51 @@ void followLine() {
   } else {
     moveForward();
   }
+}
+
+void handleIntersection() {
+  stopAllMotors();
+  delay(500);
+  readSensorData();
+  if (irRightAnalog > irLineThreshold) {
+    while(irRightAnalog > irLineThreshold || irLeftAnalog > irLineThreshold) {
+      readSensorData();
+      rotateRightSharp();
+    }
+  } else {
+    moveForward();
+    delay(250);
+    while(irRightAnalog <= irLineThreshold) {
+      readSensorData();
+      rotateRight();
+    }
+  }
+  moveForward();
+}
+
+void checkIfOnLine() {
+  unsigned long previousMillis = millis();
+  readSensorData();
+  while (irLeftAnalog <= irLineThreshold && millis() - previousMillis < 2000) {
+    readSensorData();
+    rotateRight();
+  }
+  if (irLeftAnalog > irLineThreshold) {
+    stopAllMotors();
+    return;
+  }
+  previousMillis = millis();
+  readSensorData();
+  while (irRightAnalog <= irLineThreshold && millis() - previousMillis < 4000) {
+    readSensorData();
+    rotateLeft();
+  }
+  if (irRightAnalog > irLineThreshold) {
+    stopAllMotors();
+    return;
+  }
+  stopAllMotors();
+  followingLine = false;
 }
 
 int getDistance() {

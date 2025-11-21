@@ -4,11 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="af395f91-3dd9-46a6-ab50-82fdb84c51a3" name="Changes" comment="Basic intersection handling (to be fine-tuned)">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/data/model/Status.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/data/model/Status.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/wifi_robot/wifi_robot.ino" beforeDir="false" afterPath="$PROJECT_DIR$/wifi_robot/wifi_robot.ino" afterDir="false" />
-    </list>
+    <list default="true" id="af395f91-3dd9-46a6-ab50-82fdb84c51a3" name="Changes" comment="Check if robot is on the line" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -109,7 +105,7 @@
       <workItem from="1763490895324" duration="3402000" />
       <workItem from="1763496105534" duration="1000" />
       <workItem from="1763546429024" duration="11000" />
-      <workItem from="1763746708028" duration="6360000" />
+      <workItem from="1763746708028" duration="12285000" />
     </task>
     <task id="LOCAL-00001" summary="Group modifications 3/10">
       <option name="closed" value="true" />
@@ -159,7 +155,23 @@
       <option name="project" value="LOCAL" />
       <updated>1763493488486</updated>
     </task>
-    <option name="localTasksCounter" value="7" />
+    <task id="LOCAL-00007" summary="Fine-tuned and tested intersection handling">
+      <option name="closed" value="true" />
+      <created>1763754672492</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1763754672492</updated>
+    </task>
+    <task id="LOCAL-00008" summary="Check if robot is on the line">
+      <option name="closed" value="true" />
+      <created>1763760947979</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1763760947979</updated>
+    </task>
+    <option name="localTasksCounter" value="9" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -194,6 +206,8 @@
     <MESSAGE value="Working implementation of line following" />
     <MESSAGE value="Error handling" />
     <MESSAGE value="Basic intersection handling (to be fine-tuned)" />
-    <option name="LAST_COMMIT_MESSAGE" value="Basic intersection handling (to be fine-tuned)" />
+    <MESSAGE value="Fine-tuned and tested intersection handling" />
+    <MESSAGE value="Check if robot is on the line" />
+    <option name="LAST_COMMIT_MESSAGE" value="Check if robot is on the line" />
   </component>
 </project>
