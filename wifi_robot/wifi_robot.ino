@@ -69,7 +69,7 @@ void setMotor(int pwm, int dir, int speed, bool forward) {
 
 // Function to move robot forward
 void moveForward() {
-  int motorSpeed = 90;
+  int motorSpeed = 85;
   lastMotionCmd = forward;
   emergencyStopTriggered = false;
   setMotor(FL_PWM, FL_DIR, motorSpeed, false);
@@ -80,7 +80,7 @@ void moveForward() {
 
 // Function to move robot backwards
 void moveBackwards() {
-  int motorSpeed = 90;
+  int motorSpeed = 85;
   lastMotionCmd = backwards;
   emergencyStopTriggered = false;
   setMotor(FL_PWM, FL_DIR, motorSpeed, true);
@@ -113,7 +113,7 @@ void moveRight() {
 
 // Function to rotate robot left
 void rotateLeft() {
-  int motorSpeed = 90;
+  int motorSpeed = 85;
   lastMotionCmd = leftRotation;
   emergencyStopTriggered = false;
   setMotor(FL_PWM, FL_DIR, motorSpeed, true);
@@ -124,7 +124,7 @@ void rotateLeft() {
 
 // Function to rotate robot right
 void rotateRight() {
-  int motorSpeed = 90;
+  int motorSpeed = 85;
   lastMotionCmd = rightRotation;
   emergencyStopTriggered = false;
   setMotor(FL_PWM, FL_DIR, motorSpeed, false);
@@ -233,10 +233,6 @@ void serve(WiFiClient& c) {
 }
 
 void route(WiFiClient& c, const String& path, const String& q) {
-  if (path == "/" || path == "") {
-    handleRoot(c);
-    return;
-  }
   if (path == "/forward") {
     handleForward(c);
     return;
@@ -273,18 +269,6 @@ void route(WiFiClient& c, const String& path, const String& q) {
     handleFollowLine(c);
     return;
   }
-}
-
-void handleRoot(WiFiClient& client) {
-  const char body[] = "Initial Page";
-  client.print("HTTP/1.1 200 OK\r\n");
-  client.print("Content-Type: text/html\r\n");
-  client.print("Connection: close\r\n");
-  client.print("Content-Length: ");
-  client.print(sizeof(body) - 1);
-  client.print("\r\n\r\n");
-  client.print(body);
-  delay(1);
 }
 
 void handleForward(WiFiClient& client) {
@@ -404,9 +388,7 @@ void handleStatus(WiFiClient& client) {
 
   doc["sonarDistance"] = getDistance();
   doc["irRightAnalog"] = irRightAnalog;
-  doc["irRightDigital"] = irRightDigital;
   doc["irLeftAnalog"] = irLeftAnalog;
-  doc["irLeftDigital"] = irLeftDigital;
 
   serializeJson(doc, json);
 
@@ -445,17 +427,28 @@ void loop() {
 }
 
 void followLine() {
-  if (irRightAnalog > 60 && irLeftAnalog > 60) {
+  int irLineThreshold = 90;
+  if (irRightAnalog > irLineThreshold && irLeftAnalog > irLineThreshold) {
     stopAllMotors();
     delay(500);
-    while(irRightAnalog > 60) {
-      readSensorData();
-      rotateRightSharp();
+    readSensorData();
+    if (irRightAnalog > irLineThreshold) {
+      while(irRightAnalog > irLineThreshold || irLeftAnalog > irLineThreshold) {
+        readSensorData();
+        rotateRightSharp();
+      }
+    } else {
+      moveForward();
+      delay(250);
+      while(irRightAnalog <= irLineThreshold) {
+        readSensorData();
+        rotateRight();
+      }
     }
     moveForward();
-  } else if (irRightAnalog > 60) {
+  } else if (irRightAnalog > irLineThreshold) {
     rotateRightSharp();
-  } else if (irLeftAnalog > 60) {
+  } else if (irLeftAnalog > irLineThreshold) {
     rotateLeftSharp();
   } else {
     moveForward();
