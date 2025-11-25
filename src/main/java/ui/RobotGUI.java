@@ -2,14 +2,17 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.border.Border;
 
 // import RobotGUI.Button.buttonActions;
 
 import java.awt.BorderLayout;
+import java.awt.Canvas;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Graphics;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -21,6 +24,8 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Random;
+import java.util.Timer;
+import java.util.TimerTask;
 
 // only awt, swing, and javafx are allowed to be used for gui imports
 
@@ -35,6 +40,8 @@ public class RobotGUI extends JPanel {
     private ArrayList<movementDirections> directionList;
     private ArrayList<Double> movementTimesList;
     private mapHandler mapHandler;
+    private JLabel turningSpeedDisplay;
+    private JPanel mapDisplay;
 
 
     enum movementDirections {moveForward, moveBackward, moveLeft, moveRight, turnLeft, turnRight, nullMovement};
@@ -141,23 +148,18 @@ public class RobotGUI extends JPanel {
         sonarSensorDisplay.setPreferredSize(new Dimension(300, 100));
         // end sensor panel
 
-        // TODO: Remove:
-        {
-            Random random = new Random();
-            int L = random.nextInt(255);
-            int R = random.nextInt(255);
-            leftSensorDisplay.setBackground(new Color(L, L, L));
-            rightSensorDisplay.setBackground(new Color(R, R, R));
-            sonarSensorDisplay.setText("12345 cm to wall");
-        }
-        // end remove
-
         // set up map
-        JPanel mapDisplay = new JPanel();
+        mapDisplay = new JPanel();
         eastPanel.add(mapDisplay, BorderLayout.NORTH);
         mapDisplay.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
         mapDisplay.setPreferredSize(new Dimension(450, 450));
         this.mapHandler = new mapHandler(mapDisplay.getWidth(), mapDisplay.getHeight());
+
+        // demo code
+        // mapCanvas mapCanvas = new mapCanvas()
+        // mapDisplay.add(mapCanvas);
+        // mapCanvas.paint(new Graphics());
+        
 
         JPanel mapStats = new JPanel();
         eastPanel.add(mapStats, BorderLayout.SOUTH);
@@ -190,8 +192,8 @@ public class RobotGUI extends JPanel {
         tuningPannel.add(leftTuningButton, BorderLayout.WEST);
         mapStats.add(reloadMapButton, BorderLayout.WEST);
         
-        JLabel turningSpeedDisplay = new JLabel();
-        turningSpeedDisplay.setText(String.valueOf(mapHandler.getRadiansPerSecond())); // set the starting speed to the beginning speed
+        turningSpeedDisplay = new JLabel();
+        turningSpeedDisplay.setText(String.valueOf(mapHandler.getRadiansPerSecond()).substring(0, 5)); // set the starting speed to the beginning speed
         tuningPannel.add(turningSpeedDisplay, BorderLayout.CENTER);
 
 
@@ -202,10 +204,10 @@ public class RobotGUI extends JPanel {
 
         // // end map
 
-        // sensorPullLoop();
+        sensorPullLoop();
     }
 
-    public void updateSensors() {
+    private void updateSensors() {
         // TODO: Add sensor reading here for all sensors
         // int leftSensorReading;
         // int rightSensorReading;
@@ -217,28 +219,63 @@ public class RobotGUI extends JPanel {
         // http getStatus
         // Status robotStatus = RobotController.getStatus();
         // TODO: Get a demo output of the sensor values. 
+        // RobotController.getStatus();
 
     }
 
-    public void updateMap() {
+    private void updateMap() {
         // TODO: Update map
         // TODO: Update robotController.java to have a getMoves function that holds all movemnet values.
         // mapHandler.updateMap(directionList, movementTimesList);
-    }
-
-    private void sensorPullLoop() {
-        final int refreshesPerSecond = 5;
-
-        while (true) { // TODO: Change to allow user to exit this loop
-            updateMap();
-            updateSensors();
-            System.out.println("Refreshed display"); // TODO: Remove debug code
-            try {
-                Thread.sleep(1000 / refreshesPerSecond);
-            } catch (InterruptedException e) {
-                System.err.println(e);
-            }
+        Random rng = new Random();
+        int randomNumber = rng.nextInt(6);
+        System.out.println(randomNumber);
+        switch(randomNumber) {
+            case 1:
+                directionList.add(movementDirections.moveForward);
+                return;
+            case 2:
+                directionList.add(movementDirections.moveLeft);
+                return;
+            case 3:
+                directionList.add(movementDirections.moveBackward);
+                return;
+            case 4:
+                directionList.add(movementDirections.moveRight);
+                return;
+            case 5:
+                directionList.add(movementDirections.turnLeft);
+                return;
+            case 6:
+                directionList.add(movementDirections.turnRight);
+                return;
+            default:
+                System.out.println("oops too big rng");
         }
+        movementTimesList.add(rng.nextDouble(10));
+        mapHandler.updateMap(directionList, movementTimesList);
+        // TODO: Add line drawing for the map;
+        
+    }   
+
+    /**
+     * Loops through the update methods and refreshes the different sensors. 
+     */
+    private void sensorPullLoop() {
+        final int refreshesPerSecond = 2;
+
+        Timer refreshSensorsTimer = new Timer();
+
+        refreshSensorsTimer.schedule(new TimerTask() {
+            @Override
+            public void run() {
+                System.out.println("Pinging sensors and refreshing sensor data"); // TODO: Remove
+                updateMap();
+                updateSensors();
+                // refreshSensorsTimer.cancel(); 
+            }
+        // }, 0, 1000 / refreshesPerSecond);
+        }, 0, 2500); // TODO: Remove this line and uncomment last line
     }
 
     /**
@@ -305,13 +342,12 @@ public class RobotGUI extends JPanel {
         }
         lineFollowingButton.setPressed(false);
         lineFollowingButton.setBackground(new Color(212,212,212));
-        // TODO: Reset color background color
     }
 
     /**
      * Tuning buttons for map turning speed
      */
-    public class MapButtonListener implements ActionListener {
+    private class MapButtonListener implements ActionListener {
         private final double tuningValue = .01;
         
         public void actionPerformed(ActionEvent e) {
@@ -322,10 +358,10 @@ public class RobotGUI extends JPanel {
 
             } else if (e.getActionCommand().equals(RobotGUI.Button.buttonActions.increaseRadiansPerSecond)) {
                 mapHandler.setRadiansPerSecond(mapHandler.getRadiansPerSecond() + tuningValue);
-
+                turningSpeedDisplay.setText(String.valueOf(mapHandler.getRadiansPerSecond()).substring(0, 5));
             } else if (button.getButtonAction() == RobotGUI.Button.buttonActions.decreaseRadiansPerSecond) {
                 mapHandler.setRadiansPerSecond(mapHandler.getRadiansPerSecond() - tuningValue);
-
+                turningSpeedDisplay.setText(String.valueOf(mapHandler.getRadiansPerSecond()).substring(0, 5));
             }
         }
     }
@@ -333,7 +369,7 @@ public class RobotGUI extends JPanel {
     /**
      * Press button used for map buttons
      */
-    public class Button extends JButton {
+    private class Button extends JButton {
         public enum buttonActions {increaseRadiansPerSecond, decreaseRadiansPerSecond, reloadMap};
         private buttonActions buttonAction;
         
@@ -381,5 +417,12 @@ public class RobotGUI extends JPanel {
             return pressed;
         }
     }
-    
+
+    // https://www.geeksforgeeks.org/java/java-applet-draw-a-line-using-drawline-method/
+    // Modified this code for drawing the map. 
+    private class mapCanvas extends JComponent {
+        public void paint(Graphics g) {
+            g.drawLine(0,0,500,500);
+        }
+    }
 }

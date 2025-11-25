@@ -4,7 +4,6 @@ import java.util.ArrayList;
 // import RobotGUI.movementDirections;
 
 public class mapHandler {
-    // TODO: Either use the bounded scaling formula (x-min(x)/max(x)-min(x)) or find a new scaling formula
     private double radiansPerSecond = 1.99466200228; // used for tuning the angle of turns // 3.15 seconds per rotation is 1.99466... radians per second. (360/3.15) * (pi/180) // TODO: Measure more accurately
     private double robotAngle; // used for tracking what direction the robot is looking. The double represents radians
     private Point mapSize;
