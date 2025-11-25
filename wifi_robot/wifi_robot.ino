@@ -34,6 +34,12 @@ const int irLineThreshold = 90;
 unsigned long previousMillisGoingForward = 0;
 const int onLineCheckFrequency = 5000;
 
+// Movement history variables
+const int N = 100;
+int step = 0;
+long cmdTimes[N];
+String cmdSequence[N];
+
 // Sensor reading placeholders
 int sonarDistance = 0;
 int irLeftDigital = 0;
@@ -48,6 +54,24 @@ WiFiServer server(80);
 // Utility: IPAddress -> "A.B.C.D"
 String ipToString(const IPAddress& ip) {
   return String(ip[0]) + "." + String(ip[1]) + "." + String(ip[2]) + "." + String(ip[3]);
+}
+
+// Function to log commands and their timestamps
+void logMotionCmd(char command) {
+  if (step < N) {
+    cmdSequence[step] = command;
+    cmdTimes[step] = millis();
+    step++;
+  }
+}
+
+// Function to clear logs
+void clearMotionCmdLog() {
+  for (int i = 0; i < N; i++) {
+    cmdTimes[i] = 0;
+    cmdSequence[i] = "";
+  }
+  step = 0;
 }
 
 // Setup Function for Each Motor
@@ -74,6 +98,7 @@ void setMotor(int pwm, int dir, int speed, bool forward) {
 void moveForward() {
   if (lastMotionCmd != forward) {
     previousMillisGoingForward = millis();
+    logMotionCmd(forward);
   }
   int motorSpeed = 85;
   lastMotionCmd = forward;
@@ -86,6 +111,9 @@ void moveForward() {
 
 // Function to move robot backwards
 void moveBackwards() {
+  if (lastMotionCmd != backwards) {
+    logMotionCmd(backwards);
+  }
   int motorSpeed = 85;
   lastMotionCmd = backwards;
   emergencyStopTriggered = false;
@@ -97,6 +125,9 @@ void moveBackwards() {
 
 // Function to move robot left
 void moveLeft() {
+  if (lastMotionCmd != left) {
+    logMotionCmd(left);
+  }
   int motorSpeed = 120;
   lastMotionCmd = left;
   emergencyStopTriggered = false;
@@ -108,6 +139,9 @@ void moveLeft() {
 
 // Function to move robot right
 void moveRight() {
+  if (lastMotionCmd != right) {
+    logMotionCmd(right);
+  }
   int motorSpeed = 120;
   lastMotionCmd = right;
   emergencyStopTriggered = false;
@@ -119,6 +153,9 @@ void moveRight() {
 
 // Function to rotate robot left
 void rotateLeft() {
+  if (lastMotionCmd != leftRotation) {
+    logMotionCmd(leftRotation);
+  }
   int motorSpeed = 85;
   lastMotionCmd = leftRotation;
   emergencyStopTriggered = false;
@@ -130,6 +167,9 @@ void rotateLeft() {
 
 // Function to rotate robot right
 void rotateRight() {
+  if (lastMotionCmd != rightRotation) {
+    logMotionCmd(rightRotation);
+  }
   int motorSpeed = 85;
   lastMotionCmd = rightRotation;
   emergencyStopTriggered = false;
@@ -141,6 +181,9 @@ void rotateRight() {
 
 // Function to rotate robot left
 void rotateLeftSharp() {
+  if (lastMotionCmd != leftRotation) {
+    logMotionCmd(leftRotation);
+  }
   int fastMotorSpeed = 90;
   int slowMotorSpeed = 70;
   lastMotionCmd = leftRotation;
@@ -152,6 +195,9 @@ void rotateLeftSharp() {
 
 // Function to rotate robot right
 void rotateRightSharp() {
+  if (lastMotionCmd != rightRotation) {
+    logMotionCmd(rightRotation);
+  }
   int fastMotorSpeed = 90;
   int slowMotorSpeed = 70;
   lastMotionCmd = rightRotation;
@@ -163,6 +209,9 @@ void rotateRightSharp() {
 
 // Function to stop all motors
 void stopAllMotors() {
+  if (lastMotionCmd != stopped) {
+    logMotionCmd(stopped);
+  }
   lastMotionCmd = stopped;
   setMotor(FL_PWM, FL_DIR, 0, false);
   setMotor(FR_PWM, FR_DIR, 0, true);
@@ -211,6 +260,12 @@ void setup() {
 
   // Stop all motors initially
   stopAllMotors();
+
+  // Initialize data arrays
+  for (int i = 0; i < N; i++) {
+    cmdTimes[i] = 0;
+    cmdSequence[i] = "";
+  }
 
   // Initialize ultrasound
   pinMode(TRIG_PIN, OUTPUT);
@@ -396,6 +451,14 @@ void handleStatus(WiFiClient& client) {
   doc["irRightAnalog"] = irRightAnalog;
   doc["irLeftAnalog"] = irLeftAnalog;
 
+  JsonArray cmdTimesJson = doc["cmdTimes"].to<JsonArray>();
+  JsonArray cmdSequenceJson  = doc["cmdSequence"].to<JsonArray>();
+
+  for (int i = 0; i < step; i++) {
+    cmdTimesJson.add(cmdTimes[i]);
+    cmdSequenceJson.add(cmdSequence[i]);
+  }
+
   serializeJson(doc, json);
 
   client.print("HTTP/1.1 200 OK\r\n");
@@ -405,6 +468,10 @@ void handleStatus(WiFiClient& client) {
   client.print(measureJson(doc));
   client.print("\r\n\r\n");
   client.print(json);
+
+  // Clears logs after sending - DOES NOT WORK
+  // clearMotionCmdLog();
+
   delay(1);
 }
 
@@ -506,6 +573,7 @@ int getDistance() {
   return distance;
 }
 
+// Function to read all sensor data
 void readSensorData() {
   sonarDistance = getDistance();
   irLeftDigital = digitalRead(PIN_IR_LEFT_DIGITAL);

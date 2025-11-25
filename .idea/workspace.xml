@@ -4,7 +4,12 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="af395f91-3dd9-46a6-ab50-82fdb84c51a3" name="Changes" comment="Check if robot is on the line" />
+    <list default="true" id="af395f91-3dd9-46a6-ab50-82fdb84c51a3" name="Changes" comment="Check if robot is on the line">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/cli/App.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/cli/App.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/data/model/Status.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/data/model/Status.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/wifi_robot/wifi_robot.ino" beforeDir="false" afterPath="$PROJECT_DIR$/wifi_robot/wifi_robot.ino" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -106,6 +111,8 @@
       <workItem from="1763496105534" duration="1000" />
       <workItem from="1763546429024" duration="11000" />
       <workItem from="1763746708028" duration="12285000" />
+      <workItem from="1764080822726" duration="21000" />
+      <workItem from="1764083872636" duration="5572000" />
     </task>
     <task id="LOCAL-00001" summary="Group modifications 3/10">
       <option name="closed" value="true" />

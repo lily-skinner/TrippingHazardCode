@@ -2,6 +2,7 @@ package cli;
 
 import java.io.IOException;
 import java.net.http.HttpConnectTimeoutException;
+import java.util.Arrays;
 import java.util.Scanner;
 
 import data.controller.RobotController;
@@ -72,6 +73,8 @@ public class App {
             } else if (userInput.equalsIgnoreCase("P")) { // status
                 try {
                     System.out.println(RobotController.getStatus());
+                    System.out.println(Arrays.toString(RobotController.getStatus().cmdTimes()));
+                    System.out.println(Arrays.toString(RobotController.getStatus().cmdSequence()));
                 } catch (HttpConnectTimeoutException e) {
                     System.err.println("Connection timed out");
                 } catch (IOException | InterruptedException e) {
