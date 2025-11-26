@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.Scanner;
 
 import data.controller.RobotController;
+import data.model.Status;
 
 public class App {
     public static void main() {
@@ -72,9 +73,10 @@ public class App {
                 }
             } else if (userInput.equalsIgnoreCase("P")) { // status
                 try {
-                    System.out.println(RobotController.getStatus());
-                    System.out.println(Arrays.toString(RobotController.getStatus().cmdTimes()));
-                    System.out.println(Arrays.toString(RobotController.getStatus().cmdSequence()));
+                    Status status = RobotController.getStatus();
+                    System.out.println(status);
+                    System.out.println(Arrays.toString(status.cmdTimes()));
+                    System.out.println(Arrays.toString(status.cmdSequence()));
                 } catch (HttpConnectTimeoutException e) {
                     System.err.println("Connection timed out");
                 } catch (IOException | InterruptedException e) {

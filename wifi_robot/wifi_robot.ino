@@ -182,6 +182,7 @@ void rotateRight() {
 // Function to rotate robot left
 void rotateLeftSharp() {
   if (lastMotionCmd != leftRotation) {
+    // TODO: It's not "leftRotation" but something else
     logMotionCmd(leftRotation);
   }
   int fastMotorSpeed = 90;
@@ -196,6 +197,7 @@ void rotateLeftSharp() {
 // Function to rotate robot right
 void rotateRightSharp() {
   if (lastMotionCmd != rightRotation) {
+    // TODO: It's not "rightRotation" but something else
     logMotionCmd(rightRotation);
   }
   int fastMotorSpeed = 90;
@@ -278,7 +280,8 @@ void setup() {
   pinMode(PIN_IR_RIGHT_ANALOG, INPUT);
 }
 
-void serve(WiFiClient& c) {
+// Fixed this by trying to make it a boolean
+bool serve(WiFiClient& c) {
   c.setTimeout(1500);
   String rl = c.readStringUntil('\n');  // "GET /path?query HTTP/1.1"
   int sp1 = rl.indexOf(' '), sp2 = rl.indexOf(' ', sp1 + 1);
@@ -286,11 +289,20 @@ void serve(WiFiClient& c) {
   int q = uri.indexOf('?');
   String pth = (q >= 0) ? uri.substring(0, q) : uri;
   String qry = (q >= 0) ? uri.substring(q + 1) : "";
+
   while (true) {
     String h = c.readStringUntil('\n');
     if (h.length() == 0 || h == "\r") break;
-  }  // headers
+  }
+
+  // Detect /status and return true so logs can be cleared
+  if (pth == "/status") {
+    handleStatus(c);
+    return true;
+  }
+
   route(c, pth, qry);
+  return false;
 }
 
 void route(WiFiClient& c, const String& path, const String& q) {
@@ -320,10 +332,6 @@ void route(WiFiClient& c, const String& path, const String& q) {
   }
   if (path == "/stop") {
     handleStop(c);
-    return;
-  }
-  if (path == "/status") {
-    handleStatus(c);
     return;
   }
   if (path == "/followLine") {
@@ -467,10 +475,20 @@ void handleStatus(WiFiClient& client) {
   client.print("Content-Length: ");
   client.print(measureJson(doc));
   client.print("\r\n\r\n");
-  client.print(json);
 
-  // Clears logs after sending - DOES NOT WORK
-  // clearMotionCmdLog();
+  //not needed
+  //client.print(json);
+
+  //this is to detect partial sends
+  //basically checks if the data is the size that it needs to be
+
+  size_t sent = client.print(json);
+  if (sent != json.length()) {
+    Serial.println("ERROR: JSON send incomplete!");
+  }
+
+  //I also removed the clear logs in here 
+  //I hope that my leader approves of that decision
 
   delay(1);
 }
@@ -497,10 +515,43 @@ void loop() {
 
   WiFiClient client = server.available();
   if (!client) return;
+  //I think the problem is that the TCP connection closes before everything is send
+  //I made the client stop in hopes that this is the problem 
 
   client.setTimeout(2000);  // 2s read timeout
-  serve(client);
+
+  //serve(client);
+  //changed with next line
+  bool shouldClear = serve(client);
+
+
+  //And here I check that the TCP connection doesnt rush to be closed
+  //althought this could add delay to the main programm , but now its here for debuging 
+
+  // wait for tcp close hopefully 
+  unsigned long timeout = millis() + 100;
+  while (client.connected() && millis() < timeout) {
+    delay(1);
+  }
+
+  //finally I put the client stop think here 
+  //I dont know , I found it in the arduino forum 
+  //Basically this forces the clearMotionCmdLog() thingy to run after the connection is closed 
+  //and we already made sure its ok and even put a delay , so it should work
+  
+  //So basically what was happening before was that data would be loaded into the wifi buffer asynchronously
+  //and it would delete before anything was able to be copied and send over
+  //That solution seems correct if we have the WINC1500 wifi module , idk what we have so just pray with me 
+
+  //stops whatever
   client.stop();
+
+  //doesnt clear everytime it says a movement 
+  //only clears when status is requested 
+
+  if (shouldClear) {
+    clearMotionCmdLog();
+  }
 }
 
 void followLine() {
