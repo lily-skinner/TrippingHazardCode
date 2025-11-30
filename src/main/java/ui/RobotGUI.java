@@ -14,8 +14,10 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.GridLayout;
+import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.geom.Line2D;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -42,6 +44,10 @@ public class RobotGUI extends JPanel {
     private mapHandler mapHandler;
     private JLabel turningSpeedDisplay;
     private JPanel mapDisplay;
+    private Point[] scaledMapPoints;
+    // using final color methods would make updating colors easy. not needed tho
+    // private final Color primaryColor;
+    // private final Color secondaryColor;
 
 
     enum movementDirections {moveForward, moveBackward, moveLeft, moveRight, turnLeft, turnRight, nullMovement};
@@ -59,6 +65,7 @@ public class RobotGUI extends JPanel {
         // TODO: call any constructors for the robot here.
         directionList = new ArrayList<movementDirections>();
         movementTimesList = new ArrayList<Double>();
+        scaledMapPoints = new Point[0];
         // map handler constructor is in the gui set up map
 
         this.setLayout(new BorderLayout());
@@ -148,18 +155,34 @@ public class RobotGUI extends JPanel {
         sonarSensorDisplay.setPreferredSize(new Dimension(300, 100));
         // end sensor panel
 
+        // TODO: Get map displaying. its stuck at 0x0 pixels, no matter what. even if the prefered size is set. idk what to do to fix it. there are 2 ai generated map methods at the bottom but none work. 
         // set up map
-        mapDisplay = new JPanel();
-        eastPanel.add(mapDisplay, BorderLayout.NORTH);
-        mapDisplay.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
-        mapDisplay.setPreferredSize(new Dimension(450, 450));
-        this.mapHandler = new mapHandler(mapDisplay.getWidth(), mapDisplay.getHeight());
+        // mapDisplay = new JPanel();
+        // mapDisplay.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
+        // eastPanel.add(mapDisplay, BorderLayout.NORTH);
+        // mapDisplay.setPreferredSize(new Dimension(450, 450));
+        // this.mapHandler = new mapHandler(450,450);
+        // LinePanel linePanel = new LinePanel();
+        // linePanel.setPreferredSize(new Dimension(450,450));
+        // mapDisplay.add(linePanel);
 
-        // demo code
-        // mapCanvas mapCanvas = new mapCanvas()
-        // mapDisplay.add(mapCanvas);
-        // mapCanvas.paint(new Graphics());
-        
+        // mapDisplay.revalidate();
+        // mapDisplay = new JPanel();
+        // eastPanel.add(mapDisplay, BorderLayout.NORTH);
+        // mapDisplay.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
+        // mapDisplay.setPreferredSize(new Dimension(450, 450));
+        // // this.mapHandler = new mapHandler(mapDisplay.getWidth(), mapDisplay.getHeight());
+        // this.mapHandler = new mapHandler(450,450);
+        // LinePanel linePanel = new LinePanel();
+        // // linePanel.setPreferredSize(new Dimension(mapDisplay.getWidth(), mapDisplay.getHeight()));
+        // linePanel.setPreferredSize(new Dimension(450,450));
+        // mapDisplay.add(linePanel);
+        // mapDisplay.revalidate();
+        // for(int i = 0; i < 100; i++) {
+        //     System.out.println(mapDisplay.getWidth());
+
+        // }
+    
 
         JPanel mapStats = new JPanel();
         eastPanel.add(mapStats, BorderLayout.SOUTH);
@@ -246,14 +269,18 @@ public class RobotGUI extends JPanel {
             case 5:
                 directionList.add(movementDirections.turnLeft);
                 return;
-            case 6:
+            case 0:
                 directionList.add(movementDirections.turnRight);
                 return;
             default:
                 System.out.println("oops too big rng");
         }
         movementTimesList.add(rng.nextDouble(10));
+
         mapHandler.updateMap(directionList, movementTimesList);
+        this.scaledMapPoints = mapHandler.getMap(directionList, movementTimesList);
+        mapDisplay.repaint();
+
         // TODO: Add line drawing for the map;
         
     }   
@@ -262,7 +289,7 @@ public class RobotGUI extends JPanel {
      * Loops through the update methods and refreshes the different sensors. 
      */
     private void sensorPullLoop() {
-        final int refreshesPerSecond = 2;
+        final int refreshesPerSecond = 4;
 
         Timer refreshSensorsTimer = new Timer();
 
@@ -274,8 +301,7 @@ public class RobotGUI extends JPanel {
                 updateSensors();
                 // refreshSensorsTimer.cancel(); 
             }
-        // }, 0, 1000 / refreshesPerSecond);
-        }, 0, 2500); // TODO: Remove this line and uncomment last line
+        }, 0, 1000 / refreshesPerSecond);
     }
 
     /**
@@ -417,12 +443,42 @@ public class RobotGUI extends JPanel {
             return pressed;
         }
     }
+    
+    // TODO
 
-    // https://www.geeksforgeeks.org/java/java-applet-draw-a-line-using-drawline-method/
-    // Modified this code for drawing the map. 
-    private class mapCanvas extends JComponent {
-        public void paint(Graphics g) {
-            g.drawLine(0,0,500,500);
+    // public class LinePanel extends JPanel {
+
+    //     @Override
+    //     protected void paintComponent(Graphics g) {
+    //         super.paintComponent(g);  // clears the background
+
+    //         g.setColor(Color.RED);
+    //         for (int i = 0; i < scaledMapPoints.length - 1; i++) {
+    //             g.drawLine((int) scaledMapPoints[i].getX() + (mapDisplay.getWidth() / 2), (int) scaledMapPoints[i].getY() + (mapDisplay.getHeight() / 2), (int) scaledMapPoints[i+1].getX() + (mapDisplay.getWidth() / 2), (int) scaledMapPoints[i+1].getY() + (mapDisplay.getHeight() / 2));
+    //         }
+    //     }
+    // }
+
+    private class LinePanel extends JPanel {
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(450,450);
+        }
+
+        @Override
+        public void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            g.setColor(Color.RED);
+            if (scaledMapPoints != null && scaledMapPoints.length > 1) {
+                for (int i = 0; i < scaledMapPoints.length - 1; i++) {
+                    g.drawLine(
+                        (int) scaledMapPoints[i].getX() + getWidth()/2,
+                        (int) scaledMapPoints[i].getY() + getHeight()/2,
+                        (int) scaledMapPoints[i+1].getX() + getWidth()/2,
+                        (int) scaledMapPoints[i+1].getY() + getHeight()/2
+                    );
+                }
+            }
         }
     }
 }
