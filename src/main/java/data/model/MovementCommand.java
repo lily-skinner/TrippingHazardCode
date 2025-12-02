@@ -8,6 +8,5 @@ public enum MovementCommand {
     ROTATE_LEFT,
     ROTATE_RIGHT,
     STOP,
-    FOLLOW_LINE,
-    NULL_MOVEMENT
+    FOLLOW_LINE
 }

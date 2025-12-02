@@ -7,6 +7,10 @@ import java.awt.*;
 
 public class SimpleButton extends JButton {
 
+    /**
+     * A simple button corresponding to the theme of the program
+     * @param label Text to be displayed inside the button
+     */
     public SimpleButton(String label) {
         setPreferredSize(new Dimension(100, 98));
         setText(label);

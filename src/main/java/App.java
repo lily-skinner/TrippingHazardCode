@@ -1,6 +1,5 @@
 import data.RobotController;
 import data.model.Status;
-import ui.logic.MapHandler;
 import ui.logic.ToggleNotifier;
 import ui.MainPanel;
 
@@ -10,25 +9,23 @@ import java.io.IOException;
 import java.util.Timer;
 import java.util.TimerTask;
 
-public class Main {
+public class App {
 
     private static final ToggleNotifier toggleNotifier = new ToggleNotifier();
-    private static final MapHandler mapHandler = new MapHandler(500, 400);
-    private static final MainPanel mainPanel = new MainPanel(toggleNotifier, mapHandler);
+    private static final RobotController robotController = new RobotController();
+    private static final MainPanel mainPanel = new MainPanel(toggleNotifier, robotController);
 
     public static void main(String[] args) {
-        // TODO: If initial connection fails, do not start UI
-
         TimerTask timerTask = new TimerTask() {
             @Override
             public void run() {
                 try {
-                    Status status = RobotController.getStatus();
+                    Status status = robotController.getStatus();
                     mainPanel.updateStats(status);
                     // TODO: Refresh map when new commands are available
                     // mapHandler.updateMap(status.cmdSequence(), status.cmdTimes());
                 } catch (IOException | InterruptedException e) {
-                    // TODO: Handle error
+                    // TODO: Show a warning in the GUI
                     System.err.println(e.getMessage());
                 }
             }
