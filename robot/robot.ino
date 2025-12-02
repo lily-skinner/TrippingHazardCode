@@ -4,18 +4,18 @@
 // Feather M0 WiFi (WINC1500) pins
 const int WINC_CS = 8, WINC_IRQ = 7, WINC_RST = 4, WINC_EN = 2;
 
-const int FL_PWM = 6, FL_DIR = 5;     // Front left motor pins
-const int FR_PWM = 9, FR_DIR = 10;    // Front right motor pins
-const int BL_PWM = 18, BL_DIR = 19;   // Back left motor pins
-const int BR_PWM = 11, BR_DIR = 12;   // Back right motor pins
+const int FL_PWM = 6, FL_DIR = 5;                   // Front left motor pins
+const int FR_PWM = 9, FR_DIR = 10;                  // Front right motor pins
+const int BL_PWM = 18, BL_DIR = 19;                 // Back left motor pins
+const int BR_PWM = 11, BR_DIR = 12;                 // Back right motor pins
 
-const int TRIG_PIN = 0;               // Ultrasound trigger pin
-const int ECHO_PIN = 1;               // Ultrasound echo pin
+const int TRIG_PIN = 0;                             // Ultrasound trigger pin
+const int ECHO_PIN = 1;                             // Ultrasound echo pin
 
-const int PIN_IR_LEFT_DIGITAL = A0;   // Left IR sensor digital output pin
-const int PIN_IR_LEFT_ANALOG = A1;    // Left IR sensor analog output pin
-const int PIN_IR_RIGHT_DIGITAL = A2;  // Right IR sensor digital output pin
-const int PIN_IR_RIGHT_ANALOG = A3;   // Right IR sensor analog output pin
+const int PIN_IR_LEFT_DIGITAL = A0;                 // Left IR sensor digital output pin
+const int PIN_IR_LEFT_ANALOG = A1;                  // Left IR sensor analog output pin
+const int PIN_IR_RIGHT_DIGITAL = A2;                // Right IR sensor digital output pin
+const int PIN_IR_RIGHT_ANALOG = A3;                 // Right IR sensor analog output pin
 
 // Characters corresponding to direction commands
 const char stopped = 'x';
@@ -26,21 +26,20 @@ const char left = 'a';
 const char rightRotation = 'e';
 const char leftRotation = 'q';
 
-char lastMotionCmd = stopped;         // Stores the last direction command
-const int stopThreshold = 20;         // Threshold emergency stop distance (cm)
-bool emergencyStopTriggered = false;  // True if robot engaged emergency stop
-bool followingLine = false;           // True if robot is following line
-const int irLineThreshold = 90;
-unsigned long previousMillisGoingForward = 0;
-const int onLineCheckFrequency = 5000;
-unsigned long previousLeaderDavidMillis = 0;
-bool hasMoved = false;
+char lastMotionCmd = stopped;                       // Stores the last direction command
+const int stopThreshold = 30;                       // Threshold emergency stop distance (cm)
+bool emergencyStopTriggered = false;                // True if robot engaged emergency stop
+bool followingLine = false;                         // True if robot is following line
+const int irLineThreshold = 90;                     // Threshold value of analog IR output considered do detect line
+unsigned long previousMillisGoingForward = 0;       // Time when robot last started going forward (used to run line test)
+const int onLineCheckFrequency = 5000;              // How often should the line test be run
+unsigned long actionStartMillis = 0;                // Time when the current action has been started
+bool hasMoved = false;                              // True if the robot has moved since it started
 
-// Movement history variables
-const int N = 100;
-int step = 0;
-long cmdTimes[N];
-String cmdSequence[N];
+const int N = 100;                                  // Maximum size of the movement history array
+int step = 0;                                       // Current number of indexes used in the movement history array
+long cmdTimes[N];                                   // Holds for how long actions have run
+String cmdSequence[N];                              // Holds the actions that have run (index corresponds to the time at the same index in the cmdTimes[] array)
 
 // Sensor reading placeholders
 int sonarDistance = 0;
@@ -49,8 +48,8 @@ int irRightDigital = 0;
 int irLeftAnalog = 0;
 int irRightAnalog = 0;
 
-const char ssid[] = "FeatherAP";      // WiFi network name (SSID)
-const char pass[] = "psEJdNzZ";       // WiFI network password (>= 8 chars for WPA2)
+const char ssid[] = "FeatherAP";                    // WiFi network name (SSID)
+const char pass[] = "psEJdNzZ";                     // WiFI network password (>= 8 chars for WPA2)
 WiFiServer server(80);
 
 // Utility: IPAddress -> "A.B.C.D"
@@ -58,22 +57,22 @@ String ipToString(const IPAddress& ip) {
   return String(ip[0]) + "." + String(ip[1]) + "." + String(ip[2]) + "." + String(ip[3]);
 }
 
-// Function to log commands and their timestamps
+// Function to log for how long an action has been running
 void logMotionCmd(char command) {
   if (hasMoved) {
     if (step < N) {
-        cmdSequence[step] = lastMotionCmd;
-        cmdTimes[step] = millis()-(previousLeaderDavidMillis);
-        previousLeaderDavidMillis = millis();
-        step++;
-        lastMotionCmd = command;
-      }
+      cmdSequence[step] = lastMotionCmd;                // Record the action that has been running
+      cmdTimes[step] = millis() - actionStartMillis;    // Save the time an action has run for
+      actionStartMillis = millis();                     // Save the current time as a new action will be run
+      step++;
+      lastMotionCmd = command;                          // Record the action that will be run
+    }
   } else {
-      previousLeaderDavidMillis = millis();
+      actionStartMillis = millis();                     // Since this is the first action, only record the time, as there is no previous value to subtract from
   }
 }
 
-// Function to clear logs
+// Function to clear action logs
 void clearMotionCmdLog() {
   for (int i = 0; i < N; i++) {
     cmdTimes[i] = 0;
@@ -102,126 +101,151 @@ void setMotor(int pwm, int dir, int speed, bool forward) {
 // Rear Left forward: false
 // Read Right forward: true
 
-// Function to move robot forward
 void moveForward() {
-  if (lastMotionCmd != forward) {
+  int motorSpeed = 85;
+
+  if (lastMotionCmd != forward) {                   // If the robot has not been going forward already, log the movement
     previousMillisGoingForward = millis();
     logMotionCmd(forward);
   }
-  int motorSpeed = 85;
-  emergencyStopTriggered = false;
+
+  emergencyStopTriggered = false;                   // Disable the emergency stop as the obstacle might have been removed by a person (if the obstacle is still there, the robot will stop immediately)
+  hasMoved = true;                                  // Record that the robot has moved since it started
+
+  // Set the direction and speed for the wheel motors
   setMotor(FL_PWM, FL_DIR, motorSpeed, false);
   setMotor(FR_PWM, FR_DIR, motorSpeed, true);
   setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
-  hasMoved = true;
 }
 
-// Function to move robot backwards
+// Refer to logic for moveForward
 void moveBackwards() {
+  int motorSpeed = 85;
+
   if (lastMotionCmd != backwards) {
     logMotionCmd(backwards);
   }
-  int motorSpeed = 85;
+
   emergencyStopTriggered = false;
+  hasMoved = true;
+
   setMotor(FL_PWM, FL_DIR, motorSpeed, true);
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, true);
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
-  hasMoved = true;
 }
 
-// Function to move robot left
+// Refer to logic for moveForward
 void moveLeft() {
+  int motorSpeed = 120;
+
   if (lastMotionCmd != left) {
     logMotionCmd(left);
   }
-  int motorSpeed = 120;
+
   emergencyStopTriggered = false;
+  hasMoved = true;
+
   setMotor(FL_PWM, FL_DIR, motorSpeed, true);
   setMotor(FR_PWM, FR_DIR, motorSpeed, true);
   setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
-  hasMoved = true;
 }
 
-// Function to move robot right
+// Refer to logic for moveForward
 void moveRight() {
+  int motorSpeed = 120;
+
   if (lastMotionCmd != right) {
     logMotionCmd(right);
   }
-  int motorSpeed = 120;
+
   emergencyStopTriggered = false;
+  hasMoved = true;
+
   setMotor(FL_PWM, FL_DIR, motorSpeed, false);
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, true);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
-  hasMoved = true;
 }
 
-// Function to rotate robot left
+// Refer to logic for moveForward
 void rotateLeft() {
+  int motorSpeed = 85;
+
   if (lastMotionCmd != leftRotation) {
     logMotionCmd(leftRotation);
   }
-  int motorSpeed = 85;
+
   emergencyStopTriggered = false;
+  hasMoved = true;
+
   setMotor(FL_PWM, FL_DIR, motorSpeed, true);
   setMotor(FR_PWM, FR_DIR, motorSpeed, true);
   setMotor(BL_PWM, BL_DIR, motorSpeed, true);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
-  hasMoved = true;
 }
 
-// Function to rotate robot right
+// Refer to logic for moveForward
 void rotateRight() {
+  int motorSpeed = 85;
+
   if (lastMotionCmd != rightRotation) {
     logMotionCmd(rightRotation);
   }
-  int motorSpeed = 85;
+
   emergencyStopTriggered = false;
+  hasMoved = true;
+
   setMotor(FL_PWM, FL_DIR, motorSpeed, false);
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
-  hasMoved = true;
 }
 
-// Function to rotate robot left
+// Refer to logic for moveForward
 void rotateLeftSharp() {
+  int fastMotorSpeed = 90;
+  int slowMotorSpeed = 70;
+
   if (lastMotionCmd != leftRotation) {
     // TODO: It's not "leftRotation" but something else
     logMotionCmd(leftRotation);
   }
-  int fastMotorSpeed = 90;
-  int slowMotorSpeed = 70;
+
+  hasMoved = true;
+
   setMotor(FL_PWM, FL_DIR, slowMotorSpeed, true);
   setMotor(FR_PWM, FR_DIR, slowMotorSpeed, true);
   setMotor(BL_PWM, BL_DIR, fastMotorSpeed, true);
   setMotor(BR_PWM, BR_DIR, fastMotorSpeed, true);
-  hasMoved = true;
 }
 
-// Function to rotate robot right
+// Refer to logic for moveForward
 void rotateRightSharp() {
+  int fastMotorSpeed = 90;
+  int slowMotorSpeed = 70;
+
   if (lastMotionCmd != rightRotation) {
     // TODO: It's not "rightRotation" but something else
     logMotionCmd(rightRotation);
   }
-  int fastMotorSpeed = 90;
-  int slowMotorSpeed = 70;
+
+  hasMoved = true;
+
   setMotor(FL_PWM, FL_DIR, slowMotorSpeed, false);
   setMotor(FR_PWM, FR_DIR, slowMotorSpeed, false);
   setMotor(BL_PWM, BL_DIR, fastMotorSpeed, false);
   setMotor(BR_PWM, BR_DIR, fastMotorSpeed, false);
-  hasMoved = true;
 }
 
-// Function to stop all motors
+// Refer to logic for moveForward
 void stopAllMotors() {
   if (lastMotionCmd != stopped) {
     logMotionCmd(stopped);
   }
+
   setMotor(FL_PWM, FL_DIR, 0, false);
   setMotor(FR_PWM, FR_DIR, 0, true);
   setMotor(BL_PWM, BL_DIR, 0, false);
@@ -269,9 +293,8 @@ void setup() {
 
   // Stop all motors initially
   stopAllMotors();
-  previousLeaderDavidMillis = millis();
 
-  // Initialize data arrays
+  // Initialize log arrays
   for (int i = 0; i < N; i++) {
     cmdTimes[i] = 0;
     cmdSequence[i] = "";
@@ -288,7 +311,7 @@ void setup() {
   pinMode(PIN_IR_RIGHT_ANALOG, INPUT);
 }
 
-// Fixed this by trying to make it a boolean
+// Converted into a boolean to solve the issue with /status due to asynchronous sending
 bool serve(WiFiClient& c) {
   c.setTimeout(1500);
   String rl = c.readStringUntil('\n');  // "GET /path?query HTTP/1.1"
@@ -303,7 +326,7 @@ bool serve(WiFiClient& c) {
     if (h.length() == 0 || h == "\r") break;
   }
 
-  // Detect /status and return true so logs can be cleared
+  // Detect /status and return true so that logs can be cleared
   if (pth == "/status") {
     handleStatus(c);
     return true;
@@ -349,7 +372,7 @@ void route(WiFiClient& c, const String& path, const String& q) {
 }
 
 void handleForward(WiFiClient& client) {
-  followingLine = false;
+  followingLine = false;    // Disable line following as the user has explicitly requested that the robot goes forward
   moveForward();
   const char body[] = "Moving Forward";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -459,6 +482,7 @@ void handleFollowLine(WiFiClient& client) {
   delay(1);
 }
 
+// Sends the sonar distance, analog ir values, and command histories as a JSON
 void handleStatus(WiFiClient& client) {
   JsonDocument doc;
   String json;
@@ -484,19 +508,15 @@ void handleStatus(WiFiClient& client) {
   client.print(measureJson(doc));
   client.print("\r\n\r\n");
 
-  //not needed
-  //client.print(json);
+  // Not needed: client.print(json);
 
-  //this is to detect partial sends
-  //basically checks if the data is the size that it needs to be
-
+  // Detect partial sends due to the asynchronous nature of the Wi-Fi handling
   size_t sent = client.print(json);
   if (sent != json.length()) {
     Serial.println("ERROR: JSON send incomplete!");
   }
 
-  //I also removed the clear logs in here 
-  //I hope that my leader approves of that decision
+  // Do not clear the log arrays here as they will not have been transferred yet
 
   delay(1);
 }
@@ -511,6 +531,7 @@ void loop() {
     followingLine = false;
   }
 
+  // Run line test if the robot is following a line and has been going forward for the interval 'onLineCheckFrequency'
   if (followingLine && lastMotionCmd == forward && millis() - previousMillisGoingForward > onLineCheckFrequency) {
     checkIfOnLine();
   }
@@ -523,100 +544,98 @@ void loop() {
 
   WiFiClient client = server.available();
   if (!client) return;
-  //I think the problem is that the TCP connection closes before everything is send
-  //I made the client stop in hopes that this is the problem 
 
   client.setTimeout(2000);  // 2s read timeout
 
-  //serve(client);
-  //changed with next line
+  // Prevent action logs being deleted before they are asynchronously loaded into the Wi-Fi buffer
+  // Sets the flag to true if /status has been fully transmitted
   bool shouldClear = serve(client);
 
-
-  //And here I check that the TCP connection doesnt rush to be closed
-  //althought this could add delay to the main programm , but now its here for debuging 
-
-  // wait for tcp close hopefully 
+  // Wait for TCP connection to close
   unsigned long timeout = millis() + 100;
   while (client.connected() && millis() < timeout) {
     delay(1);
   }
 
-  //finally I put the client stop think here 
-  //I dont know , I found it in the arduino forum 
-  //Basically this forces the clearMotionCmdLog() thingy to run after the connection is closed 
-  //and we already made sure its ok and even put a delay , so it should work
-  
-  //So basically what was happening before was that data would be loaded into the wifi buffer asynchronously
-  //and it would delete before anything was able to be copied and send over
-  //That solution seems correct if we have the WINC1500 wifi module , idk what we have so just pray with me 
-
-  //stops whatever
+  // Disconnect client from server and clear the action logs now that the arrays have been transmitted
   client.stop();
-
-  //doesnt clear everytime it says a movement 
-  //only clears when status is requested 
-
   if (shouldClear) {
     clearMotionCmdLog();
   }
 }
 
 void followLine() {
-  if (irRightAnalog > irLineThreshold && irLeftAnalog > irLineThreshold) {
+  if (irRightAnalog > irLineThreshold && irLeftAnalog > irLineThreshold) {      // Both IR sensors detect line -> intersection
     handleIntersection();
-  } else if (irRightAnalog > irLineThreshold) {
+  } else if (irRightAnalog > irLineThreshold) {                                 // Only right IR sensor sees line -> robot is veering to the left, correct by going right
     rotateRightSharp();
-  } else if (irLeftAnalog > irLineThreshold) {
+  } else if (irLeftAnalog > irLineThreshold) {                                  // Only left IR sensor sees line -> robot is veering to the right, correct by going left
     rotateLeftSharp();
-  } else {
+  } else {                                                                      // Both IR sensors do NOT see the line -> line should be in the middle, continue going strait
     moveForward();
   }
 }
 
+// Sequence of actions to go right at an intersection
 void handleIntersection() {
   stopAllMotors();
-  delay(500);
+  delay(500);           // Wait for the robot to stop
   readSensorData();
+  // Right IR sensor sees line -> continue going along the line the right sensor sees
   if (irRightAnalog > irLineThreshold) {
+    // Rotate with centre of rotation at the front until either sensor stops seeing the line
+    // By making sure the left IR sensor also does not see the line, the robot can handle branching intersection such as /-
     while(irRightAnalog > irLineThreshold || irLeftAnalog > irLineThreshold) {
       readSensorData();
       rotateRightSharp();
     }
+    // Line is between the sensors, continue following line
   } else {
+    // Right IR sensor does not see line -> assume T-section that the robot has driven over
+    // Move the robot slightly forward and then rotate it to the right until it sees the line again
     moveForward();
     delay(250);
     while(irRightAnalog <= irLineThreshold) {
       readSensorData();
       rotateRight();
     }
+    // Robot has found the line, continue along it
   }
   moveForward();
 }
 
+// Sequence of actions to check if robot is on the line
 void checkIfOnLine() {
+  // Rotate to the right until the left IR sensor sees the line or until time has passed for the test
   unsigned long previousMillis = millis();
   readSensorData();
   while (irLeftAnalog <= irLineThreshold && millis() - previousMillis < 2000) {
     readSensorData();
     rotateRight();
   }
+  // Check again to make sure time is not the factor that has caused the program to exit the loop
   if (irLeftAnalog > irLineThreshold) {
+    // Test passed, stop all motors and continue following line
     stopAllMotors();
     return;
   }
+
+  // If the robot has not passed the test whilst rotating to the right, rotate to the left until the right IR sensor sees the line or until time has passed for the test
   previousMillis = millis();
   readSensorData();
   while (irRightAnalog <= irLineThreshold && millis() - previousMillis < 4000) {
     readSensorData();
     rotateLeft();
   }
+  // Check again to make sure time is not the factor that has caused the program to exit the loop
   if (irRightAnalog > irLineThreshold) {
+    // Test passed, stop all motors and continue following line
     stopAllMotors();
     return;
   }
+  // Both tests failed -> robot is not on a line
   stopAllMotors();
-  followingLine = false;
+  followingLine = false;  // TODO: Trace back steps (now simply stops)
 }
 
 int getDistance() {
