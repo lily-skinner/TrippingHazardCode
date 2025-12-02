@@ -1,4 +1,4 @@
-package data.controller;
+package data;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;

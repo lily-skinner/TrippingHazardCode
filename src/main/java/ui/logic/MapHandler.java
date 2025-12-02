@@ -1,14 +1,18 @@
+package ui.logic;
+
+import data.model.MovementCommand;
+
 import java.awt.Point;
 import java.util.ArrayList;
 
 // import RobotGUI.movementDirections;
 
-public class mapHandler {
+public class MapHandler {
     private double radiansPerSecond = 1.99466200228; // used for tuning the angle of turns // 3.15 seconds per rotation is 1.99466... radians per second. (360/3.15) * (pi/180) // TODO: Measure more accurately
     private double robotAngle; // used for tracking what direction the robot is looking. The double represents radians
     private Point mapSize;
     private ArrayList<Point.Double> pointsList; // Unscaled version of the map.
-    private RobotGUI.movementDirections lastMove; // last direction the robot moved. 
+    private MovementCommand lastMove; // last direction the robot moved.
     
     // TODO: Remove debug method
     public void debugMap() {
@@ -30,24 +34,24 @@ public class mapHandler {
      * @param mapWidth x width in pixels of the map
      * @param mapHeight y height in pixels of the map
      */
-    public mapHandler(int mapWidth, int mapHeight) {
+    public MapHandler(int mapWidth, int mapHeight) {
         mapSize = new Point(mapWidth, mapHeight);
 
         robotAngle = Math.PI / 2;
         pointsList = new ArrayList<Point.Double>();
         pointsList.add(new Point.Double(0,0));
-        lastMove = RobotGUI.movementDirections.nullMovement;
+        lastMove = MovementCommand.NULL_MOVEMENT;
     }
 
     /**
      * Only updates the last point on the map.
      * 
      */
-    public void updateMap(ArrayList<RobotGUI.movementDirections> movementDirections, ArrayList<Double> movementTimes) {
+    public void updateMap(ArrayList<MovementCommand> movementDirections, ArrayList<Double> movementTimes) {
         if (movementDirections.getLast() != lastMove) { // moving in a new direction
-            if (lastMove == RobotGUI.movementDirections.turnLeft) {
+            if (lastMove == MovementCommand.ROTATE_LEFT) {
                 robotAngle += movementTimes.get(movementTimes.size() - 2) * radiansPerSecond;
-            } else if (lastMove == RobotGUI.movementDirections.turnRight) {
+            } else if (lastMove == MovementCommand.ROTATE_RIGHT) {
                 robotAngle += movementTimes.get(movementTimes.size() - 2) * radiansPerSecond * -1;
             } else {
                 pointsList.add(new Point.Double(
@@ -59,22 +63,22 @@ public class mapHandler {
 
     /**
      * Fully refreshes map. Very memory intensive
-     * Recomended to refresh map when robot radiansPerSecond is updated
+     * Recommended to refresh map when robot radiansPerSecond is updated
      * @param movementDirections ArrayList of movement directions the robot has taken
      * @param movementTimes ArrayList of time the robot has been moving in the respective direction
      */
-    public void refreshMap(ArrayList<RobotGUI.movementDirections> movementDirections, ArrayList<Double> movementTimes) {
+    public void refreshMap(ArrayList<MovementCommand> movementDirections, ArrayList<Double> movementTimes) {
         pointsList.clear();
 
         robotAngle = Math.PI / 2;
         pointsList.add(new Point.Double(0,0));
-        lastMove = RobotGUI.movementDirections.nullMovement;
+        lastMove = MovementCommand.NULL_MOVEMENT;
 
         for (int i = 0; i < movementDirections.size() - 1; i++) {
-            if (movementDirections.get(i) == RobotGUI.movementDirections.turnLeft) {
+            if (movementDirections.get(i) == MovementCommand.ROTATE_LEFT) {
                 robotAngle += movementTimes.get(i) * radiansPerSecond;
 
-            } else if (movementDirections.get(i) == RobotGUI.movementDirections.turnRight) {
+            } else if (movementDirections.get(i) == MovementCommand.ROTATE_RIGHT) {
                 robotAngle += movementTimes.get(i) * radiansPerSecond * -1;
 
             } else { // not turning. just move the robot.
@@ -91,14 +95,14 @@ public class mapHandler {
 
     /**
      * Returns the map a Point array of the path the robot traveled.
-     * Automatically scales the map so the Points dont fall outside the map bounds
+     * Automatically scales the map so the Points don't fall outside the map bounds
      * Does not refresh map.
      * (x/2, y/2) is the origin, (0,0) is the top left corner and (x,y) is the bottom right corner
      * @param movementDirections ArrayList of movement directions the robot has taken. *Only last value is used*
      * @param movementTimes ArrayList of time the robot has been moving in the respective direction *Only last value is used*
      * @return Point array containing line locations. Draw a line from [0] -> [1]. [0] will always be the center of the map.
      */
-    public Point[] getMap(ArrayList<RobotGUI.movementDirections> movementDirections, ArrayList<Double> movementTimes) {
+    public Point[] getMap(ArrayList<MovementCommand> movementDirections, ArrayList<Double> movementTimes) {
         final double MARGIN_SCALE = .95; // scale for the map. 1 = farthest point will touch the edge of the map. 
 
         if (movementDirections.size() < 1 || movementDirections.size() < 1) { // one or both of the inputs are empty, return empty
@@ -108,7 +112,7 @@ public class mapHandler {
 
         Point[] retVal;
 
-        if (!(movementDirections.getLast() == RobotGUI.movementDirections.turnLeft || movementDirections.getLast() == RobotGUI.movementDirections.turnRight)) { // last movement is not a turn
+        if (!(movementDirections.getLast() == MovementCommand.ROTATE_LEFT || movementDirections.getLast() == MovementCommand.ROTATE_RIGHT)) { // last movement is not a turn
             retVal = new Point[pointsList.size() + 1];
         } else {
             retVal  = new Point[pointsList.size()];
@@ -149,35 +153,35 @@ public class mapHandler {
      * @param movementDirection enum direction of the robots movement direction. 
      * @return radians of theta as a double.
      */
-    private double getTheta(RobotGUI.movementDirections movementDirection) {
-        if (movementDirection == RobotGUI.movementDirections.moveForward) { // move forward
+    private double getTheta(MovementCommand movementDirection) {
+        if (movementDirection == MovementCommand.FORWARD) { // move forward
             return robotAngle + Math.PI;
-        } else if (movementDirection == RobotGUI.movementDirections.moveRight) { // move right
+        } else if (movementDirection == MovementCommand.RIGHT) { // move right
             return robotAngle + (Math.PI * 1.5);
-        } else if (movementDirection == RobotGUI.movementDirections.moveBackward) { // move backwards
+        } else if (movementDirection == MovementCommand.BACKWARDS) { // move backwards
             return robotAngle + 0;
-        } else if (movementDirection == RobotGUI.movementDirections.moveLeft) { // move left
+        } else if (movementDirection == MovementCommand.LEFT) { // move left
             return robotAngle + (Math.PI / 2);
         }
-        System.err.println("ERROR: mapHandler.getTheta() error. A turn direction was input when expecting only a direction. Map will not be accurate.\nDirection recieved: " + movementDirection);
+        System.err.println("ERROR: mapHandler.getTheta() error. A turn direction was input when expecting only a direction. Map will not be accurate.\nDirection received: " + movementDirection);
         return 0;
     }
 
     /**
      * Returns the current angle of the robot
-     * ** Recomended to use getRobotAngle with inputs, as it is more accurate **
-     * @return current angle of the robot in radians. 0 is east.
+     * Recommended to use getRobotAngle with inputs, as it is more accurate **
+     * @return current angle of the robot in radians. 0 is right.
      * @deprecated should use getRobotAngle with movementDirections and movementTimes
      */
     public double getRobotAngle() {
         return robotAngle % (2 * Math.PI);
     }
 
-    public double getRobotAngle(ArrayList<RobotGUI.movementDirections> movementDirections, ArrayList<Double> movementTimes) {
+    public double getRobotAngle(ArrayList<MovementCommand> movementDirections, ArrayList<Double> movementTimes) {
         double retVal = robotAngle;
-        if (movementDirections.getLast() == RobotGUI.movementDirections.turnLeft) {
+        if (movementDirections.getLast() == MovementCommand.ROTATE_LEFT) {
             retVal -= movementTimes.getLast() * radiansPerSecond; // TODO: Double check that turns left not right 
-        } else if (movementDirections.getLast() == RobotGUI.movementDirections.turnRight) {
+        } else if (movementDirections.getLast() == MovementCommand.ROTATE_RIGHT) {
             retVal += movementTimes.getLast() * radiansPerSecond;
         }
         return retVal;
