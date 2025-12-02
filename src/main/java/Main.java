@@ -2,9 +2,7 @@ import data.RobotController;
 import data.model.Status;
 import ui.logic.MapHandler;
 import ui.logic.ToggleNotifier;
-import ui.panel.MainPanel;
-import ui.panel.MovementControlsPanel;
-import ui.panel.StatsPanel;
+import ui.MainPanel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -16,9 +14,7 @@ public class Main {
 
     private static final ToggleNotifier toggleNotifier = new ToggleNotifier();
     private static final MapHandler mapHandler = new MapHandler(500, 400);
-
-    private static final StatsPanel statsPanel = new StatsPanel();
-    private static final MovementControlsPanel movementControlsPanel = new MovementControlsPanel(toggleNotifier);
+    private static final MainPanel mainPanel = new MainPanel(toggleNotifier, mapHandler);
 
     public static void main(String[] args) {
         // TODO: If initial connection fails, do not start UI
@@ -28,7 +24,7 @@ public class Main {
             public void run() {
                 try {
                     Status status = RobotController.getStatus();
-                    statsPanel.updateStats(status);
+                    mainPanel.updateStats(status);
                     // TODO: Refresh map when new commands are available
                     // mapHandler.updateMap(status.cmdSequence(), status.cmdTimes());
                 } catch (IOException | InterruptedException e) {
@@ -44,7 +40,7 @@ public class Main {
             JFrame mainFrame = new JFrame("Tripping Hazard");
             mainFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             mainFrame.setMinimumSize(new Dimension(800, 500));
-            mainFrame.add(new MainPanel(statsPanel, movementControlsPanel, toggleNotifier, mapHandler));
+            mainFrame.add(mainPanel);
             mainFrame.pack();
             mainFrame.setVisible(true);
         });

@@ -2,9 +2,13 @@ package data;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 
 import data.model.Status;
-import data.source.HttpSource;
 
 public class RobotController {
     private static final String baseUrl = "http://192.168.1.1/";
@@ -17,7 +21,7 @@ public class RobotController {
      * @throws java.net.http.HttpConnectTimeoutException
      */
     public static void moveForward() throws IOException, InterruptedException {
-        HttpSource.getResource(baseUrl + "forward");
+        getResource(baseUrl + "forward");
     }
 
     /**
@@ -27,7 +31,7 @@ public class RobotController {
      * @throws java.net.http.HttpConnectTimeoutException
      */
     public static void moveBackwards() throws IOException, InterruptedException {
-        HttpSource.getResource(baseUrl + "backwards");
+        getResource(baseUrl + "backwards");
     }
 
     /**
@@ -37,7 +41,7 @@ public class RobotController {
      * @throws java.net.http.HttpConnectTimeoutException Thrown when the communication times out
      */
     public static void moveLeft() throws IOException, InterruptedException {
-        HttpSource.getResource(baseUrl + "left");
+        getResource(baseUrl + "left");
     }
 
     /**
@@ -47,7 +51,7 @@ public class RobotController {
      * @throws java.net.http.HttpConnectTimeoutException Thrown when the communication times out
      */
     public static void moveRight() throws IOException, InterruptedException {
-        HttpSource.getResource(baseUrl + "right");
+        getResource(baseUrl + "right");
     }
 
     /**
@@ -57,7 +61,7 @@ public class RobotController {
      * @throws java.net.http.HttpConnectTimeoutException Thrown when the communication times out
      */
     public static void rotateLeft() throws IOException, InterruptedException {
-        HttpSource.getResource(baseUrl + "rotateLeft");
+        getResource(baseUrl + "rotateLeft");
     }
 
     /**
@@ -67,7 +71,7 @@ public class RobotController {
      * @throws java.net.http.HttpConnectTimeoutException Thrown when the communication times out
      */
     public static void rotateRight() throws IOException, InterruptedException {
-        HttpSource.getResource(baseUrl + "rotateRight");
+        getResource(baseUrl + "rotateRight");
     }
 
     /**
@@ -77,7 +81,7 @@ public class RobotController {
      * @throws java.net.http.HttpConnectTimeoutException Thrown when the communication times out
      */
     public static void stop() throws IOException, InterruptedException {
-        HttpSource.getResource(baseUrl + "stop");
+        getResource(baseUrl + "stop");
     }
 
     /**
@@ -87,7 +91,7 @@ public class RobotController {
      * @throws java.net.http.HttpConnectTimeoutException Thrown when the communication times out
      */
     public static void followLine() throws IOException, InterruptedException {
-        HttpSource.getResource(baseUrl + "followLine");
+        getResource(baseUrl + "followLine");
     }
 
     /**
@@ -98,7 +102,23 @@ public class RobotController {
      * @throws java.net.http.HttpConnectTimeoutException Thrown when the communication times out
      */
     public static Status getStatus() throws IOException, InterruptedException {
-        String json = HttpSource.getResource(baseUrl + "status");
+        String json = getResource(baseUrl + "status");
         return mapper.readValue(json, Status.class);
+    }
+
+    private static String getResource(String url) throws IOException, InterruptedException {
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
+
+        // Send request
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(10))
+                .GET()
+                .build();
+
+        HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
+        return res.body();
     }
 }

@@ -33,6 +33,8 @@ bool followingLine = false;           // True if robot is following line
 const int irLineThreshold = 90;
 unsigned long previousMillisGoingForward = 0;
 const int onLineCheckFrequency = 5000;
+unsigned long previousLeaderDavidMillis = 0;
+bool hasMoved = false;
 
 // Movement history variables
 const int N = 100;
@@ -58,10 +60,16 @@ String ipToString(const IPAddress& ip) {
 
 // Function to log commands and their timestamps
 void logMotionCmd(char command) {
-  if (step < N) {
-    cmdSequence[step] = command;
-    cmdTimes[step] = millis();
-    step++;
+  if (hasMoved) {
+    if (step < N) {
+        cmdSequence[step] = lastMotionCmd;
+        cmdTimes[step] = millis()-(previousLeaderDavidMillis);
+        previousLeaderDavidMillis = millis();
+        step++;
+        lastMotionCmd = command;
+      }
+  } else {
+      previousLeaderDavidMillis = millis();
   }
 }
 
@@ -101,12 +109,12 @@ void moveForward() {
     logMotionCmd(forward);
   }
   int motorSpeed = 85;
-  lastMotionCmd = forward;
   emergencyStopTriggered = false;
   setMotor(FL_PWM, FL_DIR, motorSpeed, false);
   setMotor(FR_PWM, FR_DIR, motorSpeed, true);
   setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
+  hasMoved = true;
 }
 
 // Function to move robot backwards
@@ -115,12 +123,12 @@ void moveBackwards() {
     logMotionCmd(backwards);
   }
   int motorSpeed = 85;
-  lastMotionCmd = backwards;
   emergencyStopTriggered = false;
   setMotor(FL_PWM, FL_DIR, motorSpeed, true);
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, true);
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
+  hasMoved = true;
 }
 
 // Function to move robot left
@@ -129,12 +137,12 @@ void moveLeft() {
     logMotionCmd(left);
   }
   int motorSpeed = 120;
-  lastMotionCmd = left;
   emergencyStopTriggered = false;
   setMotor(FL_PWM, FL_DIR, motorSpeed, true);
   setMotor(FR_PWM, FR_DIR, motorSpeed, true);
   setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
+  hasMoved = true;
 }
 
 // Function to move robot right
@@ -143,12 +151,12 @@ void moveRight() {
     logMotionCmd(right);
   }
   int motorSpeed = 120;
-  lastMotionCmd = right;
   emergencyStopTriggered = false;
   setMotor(FL_PWM, FL_DIR, motorSpeed, false);
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, true);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
+  hasMoved = true;
 }
 
 // Function to rotate robot left
@@ -157,12 +165,12 @@ void rotateLeft() {
     logMotionCmd(leftRotation);
   }
   int motorSpeed = 85;
-  lastMotionCmd = leftRotation;
   emergencyStopTriggered = false;
   setMotor(FL_PWM, FL_DIR, motorSpeed, true);
   setMotor(FR_PWM, FR_DIR, motorSpeed, true);
   setMotor(BL_PWM, BL_DIR, motorSpeed, true);
   setMotor(BR_PWM, BR_DIR, motorSpeed, true);
+  hasMoved = true;
 }
 
 // Function to rotate robot right
@@ -171,12 +179,12 @@ void rotateRight() {
     logMotionCmd(rightRotation);
   }
   int motorSpeed = 85;
-  lastMotionCmd = rightRotation;
   emergencyStopTriggered = false;
   setMotor(FL_PWM, FL_DIR, motorSpeed, false);
   setMotor(FR_PWM, FR_DIR, motorSpeed, false);
   setMotor(BL_PWM, BL_DIR, motorSpeed, false);
   setMotor(BR_PWM, BR_DIR, motorSpeed, false);
+  hasMoved = true;
 }
 
 // Function to rotate robot left
@@ -187,11 +195,11 @@ void rotateLeftSharp() {
   }
   int fastMotorSpeed = 90;
   int slowMotorSpeed = 70;
-  lastMotionCmd = leftRotation;
   setMotor(FL_PWM, FL_DIR, slowMotorSpeed, true);
   setMotor(FR_PWM, FR_DIR, slowMotorSpeed, true);
   setMotor(BL_PWM, BL_DIR, fastMotorSpeed, true);
   setMotor(BR_PWM, BR_DIR, fastMotorSpeed, true);
+  hasMoved = true;
 }
 
 // Function to rotate robot right
@@ -202,11 +210,11 @@ void rotateRightSharp() {
   }
   int fastMotorSpeed = 90;
   int slowMotorSpeed = 70;
-  lastMotionCmd = rightRotation;
   setMotor(FL_PWM, FL_DIR, slowMotorSpeed, false);
   setMotor(FR_PWM, FR_DIR, slowMotorSpeed, false);
   setMotor(BL_PWM, BL_DIR, fastMotorSpeed, false);
   setMotor(BR_PWM, BR_DIR, fastMotorSpeed, false);
+  hasMoved = true;
 }
 
 // Function to stop all motors
@@ -214,7 +222,6 @@ void stopAllMotors() {
   if (lastMotionCmd != stopped) {
     logMotionCmd(stopped);
   }
-  lastMotionCmd = stopped;
   setMotor(FL_PWM, FL_DIR, 0, false);
   setMotor(FR_PWM, FR_DIR, 0, true);
   setMotor(BL_PWM, BL_DIR, 0, false);
@@ -262,6 +269,7 @@ void setup() {
 
   // Stop all motors initially
   stopAllMotors();
+  previousLeaderDavidMillis = millis();
 
   // Initialize data arrays
   for (int i = 0; i < N; i++) {
