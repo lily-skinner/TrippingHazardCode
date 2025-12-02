@@ -43,7 +43,7 @@ public class MainPanel extends JPanel {
                 }
                 lineFollowingToggle.toggle();
             } catch (IOException | InterruptedException e) {
-                // TODO: Handle error
+                // TODO: Display an error in the UI
                 System.err.println(e.getMessage());
             }
         });
@@ -145,7 +145,7 @@ public class MainPanel extends JPanel {
                 }
                 toggleButton.toggle();
             } catch (IOException | InterruptedException e) {
-                // TODO: Handle error
+                // TODO: Display an error in the UI
                 System.err.println(e.getMessage());
             }
         });
