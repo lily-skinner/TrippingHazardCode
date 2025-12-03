@@ -102,9 +102,18 @@ public class MainPanel extends JPanel {
         JPanel innerPanel = new JPanel(new GridLayout(1,2));
         SimpleButton decreaseAngleButton = new SimpleButton("-");
         SimpleButton increaseAngleButton = new SimpleButton("+");
-        decreaseAngleButton.addActionListener(_ -> mapHandler.setRadiansPerSecond(mapHandler.getRadiansPerSecond() - tuningValue));
+        // TODO: Implement changing of angle
+//        decreaseAngleButton.addActionListener(_ -> {
+//            mapHandler.setRadiansPerSecond(mapHandler.getRadiansPerSecond() - tuningValue);
+//            mapHandler.clearMap();
+//            scaledMapPoints = mapHandler.getMap(directionList, movementTimesList);
+//        });
         decreaseAngleButton.setBorder(new MatteBorder(0, Theme.BORDER_THICKNESS*2, 0, Theme.BORDER_THICKNESS, Theme.BORDER_COLOR));
-        increaseAngleButton.addActionListener(_ -> mapHandler.setRadiansPerSecond(mapHandler.getRadiansPerSecond() + tuningValue));
+//        increaseAngleButton.addActionListener(_ -> {
+//            mapHandler.setRadiansPerSecond(mapHandler.getRadiansPerSecond() - tuningValue);
+//            mapHandler.clearMap();
+//            scaledMapPoints = mapHandler.getMap(directionList, movementTimesList);
+//        });
         increaseAngleButton.setBorder(new MatteBorder(0, Theme.BORDER_THICKNESS, 0, Theme.BORDER_THICKNESS*2, Theme.BORDER_COLOR));
         innerPanel.add(decreaseAngleButton);
         innerPanel.add(increaseAngleButton);
@@ -124,9 +133,26 @@ public class MainPanel extends JPanel {
         mapPanel.setPreferredSize(new Dimension(450, 450));
         mapPanel.setMinimumSize(new Dimension(450, 450));
         mapPanel.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
-        LinePanel linePanel = new LinePanel();
+        JPanel linePanel = new JPanel() {
+            @Override
+            public void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                g.setColor(Color.RED);
+                if (scaledMapPoints != null && scaledMapPoints.length > 1) {
+                    for (int i = 0; i < scaledMapPoints.length - 1; i++) {
+                        g.drawLine(
+                                (int) scaledMapPoints[i].getX() + getWidth()/2,
+                                (int) scaledMapPoints[i].getY() + getHeight()/2,
+                                (int) scaledMapPoints[i+1].getX() + getWidth()/2,
+                                (int) scaledMapPoints[i+1].getY() + getHeight()/2
+                        );
+                    }
+                }
+            }
+        };
         linePanel.setPreferredSize(new Dimension(450, 450));
         linePanel.setMinimumSize(new Dimension(450, 450));
+        linePanel.setBackground(Theme.BACKGROUND_LIGHT_VARIANT_COLOR);
         mapPanel.add(linePanel);
 
         // East panel
@@ -206,7 +232,7 @@ public class MainPanel extends JPanel {
         }
 
 //        debugMap();
-        mapHandler.debugMap();
+//        mapHandler.debugMap();
 
         mapHandler.updateMap(directionList, movementTimesList);
         this.scaledMapPoints = mapHandler.getMap(directionList, movementTimesList);
@@ -241,29 +267,6 @@ public class MainPanel extends JPanel {
         } else {
             directionList.add(MovementCommand.ROTATE_RIGHT);
             System.out.println("Rotate Right");
-        }
-    }
-
-    private class LinePanel extends JPanel {
-        @Override
-        public void paintComponent(Graphics g) {
-            super.paintComponent(g);
-            g.setColor(Color.RED);
-            // g.drawLine(0,0,200,200);
-            if (scaledMapPoints != null && scaledMapPoints.length > 1) {
-                for (int i = 0; i < scaledMapPoints.length - 1; i++) {
-                    g.drawLine(
-                            (int) scaledMapPoints[i].getX() + getWidth()/2,
-                            (int) scaledMapPoints[i].getY() + getHeight()/2,
-                            (int) scaledMapPoints[i+1].getX() + getWidth()/2,
-                            (int) scaledMapPoints[i+1].getY() + getHeight()/2
-                            // (int) scaledMapPoints[i].getX(),
-                            // (int) scaledMapPoints[i].getY(),
-                            // (int) scaledMapPoints[i+1].getX(),
-                            // (int) scaledMapPoints[i+1].getY()
-                    );
-                }
-            }
         }
     }
 }

@@ -31,7 +31,7 @@ public class App {
             }
         };
         Timer timer = new Timer();
-        timer.schedule(timerTask, 0, 1000);
+        timer.schedule(timerTask, 0, 200);
 
         SwingUtilities.invokeLater(() -> {
             JFrame mainFrame = new JFrame("Tripping Hazard");
