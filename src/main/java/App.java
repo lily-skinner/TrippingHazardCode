@@ -16,14 +16,14 @@ public class App {
     private static final MainPanel mainPanel = new MainPanel(toggleNotifier, robotController);
 
     public static void main(String[] args) {
+        // Periodically get the current robot status and update the stats as well as the map
         TimerTask timerTask = new TimerTask() {
             @Override
             public void run() {
                 try {
                     Status status = robotController.getStatus();
                     mainPanel.updateStats(status);
-                    // TODO: Refresh map when new commands are available
-                    // mapHandler.updateMap(status.cmdSequence(), status.cmdTimes());
+                    mainPanel.updateMap(status);
                 } catch (IOException | InterruptedException e) {
                     // TODO: Show a warning in the GUI
                     System.err.println(e.getMessage());
@@ -36,7 +36,7 @@ public class App {
         SwingUtilities.invokeLater(() -> {
             JFrame mainFrame = new JFrame("Tripping Hazard");
             mainFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            mainFrame.setMinimumSize(new Dimension(800, 500));
+            mainFrame.setMinimumSize(new Dimension(800, 600));
             mainFrame.add(mainPanel);
             mainFrame.pack();
             mainFrame.setVisible(true);
