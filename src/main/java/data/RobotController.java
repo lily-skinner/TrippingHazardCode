@@ -96,6 +96,56 @@ public class RobotController {
     }
 
     /**
+     * Special maneuver reverse
+     * @throws IOException
+     * @throws InterruptedException
+     * @throws HttpConnectTimeoutException Thrown when the communication times out
+     */
+    public void reverse() throws IOException, InterruptedException {
+        getResource(baseUrl + "reverse");
+    }
+
+    /**
+     * Special maneuver reverse corner
+     * @throws IOException
+     * @throws InterruptedException
+     * @throws HttpConnectTimeoutException Thrown when the communication times out
+     */
+    public void reverseCorner() throws IOException, InterruptedException {
+        getResource(baseUrl + "reverseCorner");
+    }
+
+    /**
+     * Special maneuver three point turn
+     * @throws IOException
+     * @throws InterruptedException
+     * @throws HttpConnectTimeoutException Thrown when the communication times out
+     */
+    public void threePointTurn() throws IOException, InterruptedException {
+        getResource(baseUrl + "threePointTurn");
+    }
+
+    /**
+     * Special maneuver U-turn
+     * @throws IOException
+     * @throws InterruptedException
+     * @throws HttpConnectTimeoutException Thrown when the communication times out
+     */
+    public void uTurn() throws IOException, InterruptedException {
+        getResource(baseUrl + "uTurn");
+    }
+
+    /**
+     * Special maneuver park in box forward
+     * @throws IOException
+     * @throws InterruptedException
+     * @throws HttpConnectTimeoutException Thrown when the communication times out
+     */
+    public void parkInBoxForward() throws IOException, InterruptedException {
+        getResource(baseUrl + "parkInBoxForward");
+    }
+
+    /**
      * Attempts to request the current status from the robot
      * @return Current robot status
      * @throws IOException

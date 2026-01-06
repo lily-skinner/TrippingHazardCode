@@ -12,10 +12,11 @@ public class SimpleButton extends JButton {
      * @param label Text to be displayed inside the button
      */
     public SimpleButton(String label) {
-        setPreferredSize(new Dimension(100, 98));
+        setPreferredSize(new Dimension(300, 100));
         setText(label);
         setForeground(Theme.TEXT_COLOR);
         setBackground(Theme.BACKGROUND_COLOR);
         setFont(this.getFont().deriveFont(18f));
+        setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
     }
 }

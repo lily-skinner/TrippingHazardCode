@@ -2,6 +2,7 @@ package ui;
 
 import data.RobotController;
 import data.model.MovementCommand;
+import data.model.SpecialMovementCommand;
 import data.model.Status;
 import ui.component.SimpleButton;
 import ui.component.StatusItem;
@@ -22,6 +23,7 @@ public class MainPanel extends JPanel {
     private final RobotController robotController;
     private final MapHandler mapHandler;
     private final JPanel movementControlsPanel = new JPanel(new GridLayout(2, 3));
+    private final JPanel specialMovementPannel = new JPanel(new GridLayout(2,3));
     private final JPanel mapPanel = new JPanel();
 
     private final ArrayList<MovementCommand> directionList = new ArrayList<>();
@@ -29,14 +31,14 @@ public class MainPanel extends JPanel {
     private Point[] scaledMapPoints = new Point[0];
     private final double tuningValue = .01;
 
-    private final StatusItem rightIr = new StatusItem("Right IR Sensor", "_");
-    private final StatusItem leftIr = new StatusItem("Left IR Sensor", "_");
-    private final StatusItem sonarDistance = new StatusItem("Sonar distance", "_");
+    private final StatusItem rightIr = new StatusItem("Right IR Sensor", "ERROR: Missing Value");  
+    private final StatusItem leftIr = new StatusItem("Left IR Sensor", "ERROR: Missing Value");
+    private final StatusItem sonarDistance = new StatusItem("Sonar distance", "ERROR: Missing Value");
 
     public MainPanel(ToggleNotifier toggleNotifier, RobotController robotController) {
         this.toggleNotifier = toggleNotifier;
         this.robotController = robotController;
-        this.mapHandler = new MapHandler(450, 450);
+        this.mapHandler = new MapHandler(550, 550);
 
         // Line following toggle
         ToggleButton lineFollowingToggle = new ToggleButton("Follow line", toggleNotifier);
@@ -63,6 +65,14 @@ public class MainPanel extends JPanel {
         addToggleButton("←", MovementCommand.LEFT);
         addToggleButton("↓", MovementCommand.BACKWARDS);
         addToggleButton("→", MovementCommand.RIGHT);
+
+        // Special movement pannel
+        addPushButton("Reverse", SpecialMovementCommand.REVERSE);
+        addPushButton("Reverse Corner", SpecialMovementCommand.REVERSE_CORNER);
+        addPushButton("Three Point Turn", SpecialMovementCommand.THREE_POINT_TURN);
+        addPushButton("U-Turn", SpecialMovementCommand.U_TURN);
+        addPushButton("Park In Box", SpecialMovementCommand.PARK_IN_BOX_FORWARD);
+        addPushButton("Emergency Stop", SpecialMovementCommand.EMERGENCY_STOP);
 
         // Controls panel
         JPanel controlsPanel = new JPanel(new BorderLayout());
@@ -98,40 +108,10 @@ public class MainPanel extends JPanel {
         westPanel.add(statusPanel, BorderLayout.CENTER);
         westPanel.add(controlsPanel, BorderLayout.SOUTH);
 
-        // Map controls inner panel
-        JPanel innerPanel = new JPanel(new GridLayout(1,2));
-        SimpleButton decreaseAngleButton = new SimpleButton("-");
-        SimpleButton increaseAngleButton = new SimpleButton("+");
-        // TODO: Implement changing of angle
-//        decreaseAngleButton.addActionListener(_ -> {
-//            mapHandler.setRadiansPerSecond(mapHandler.getRadiansPerSecond() - tuningValue);
-//            mapHandler.clearMap();
-//            scaledMapPoints = mapHandler.getMap(directionList, movementTimesList);
-//        });
-        decreaseAngleButton.setBorder(new MatteBorder(0, Theme.BORDER_THICKNESS*2, 0, Theme.BORDER_THICKNESS, Theme.BORDER_COLOR));
-//        increaseAngleButton.addActionListener(_ -> {
-//            mapHandler.setRadiansPerSecond(mapHandler.getRadiansPerSecond() - tuningValue);
-//            mapHandler.clearMap();
-//            scaledMapPoints = mapHandler.getMap(directionList, movementTimesList);
-//        });
-        increaseAngleButton.setBorder(new MatteBorder(0, Theme.BORDER_THICKNESS, 0, Theme.BORDER_THICKNESS*2, Theme.BORDER_COLOR));
-        innerPanel.add(decreaseAngleButton);
-        innerPanel.add(increaseAngleButton);
-        Dimension d = innerPanel.getPreferredSize();
-        innerPanel.setMinimumSize(d);
-        innerPanel.setPreferredSize(d);
-        innerPanel.setMaximumSize(d);
-
-        // Map controls panel
-        JPanel mapControlsPanel = new JPanel(new GridBagLayout());
-        mapControlsPanel.setBackground(Theme.BACKGROUND_COLOR);
-        mapControlsPanel.add(innerPanel);
-        mapControlsPanel.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
-
         // Map panel
         mapPanel.setBackground(Theme.BACKGROUND_COLOR);
-        mapPanel.setPreferredSize(new Dimension(450, 450));
-        mapPanel.setMinimumSize(new Dimension(450, 450));
+        mapPanel.setPreferredSize(new Dimension(550, 550));
+        mapPanel.setMinimumSize(new Dimension(550, 550));
         mapPanel.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
         JPanel linePanel = new JPanel() {
             @Override
@@ -141,30 +121,40 @@ public class MainPanel extends JPanel {
                 if (scaledMapPoints != null && scaledMapPoints.length > 1) {
                     for (int i = 0; i < scaledMapPoints.length - 1; i++) {
                         g.drawLine(
-                                (int) scaledMapPoints[i].getX() + getWidth()/2,
-                                (int) scaledMapPoints[i].getY() + getHeight()/2,
-                                (int) scaledMapPoints[i+1].getX() + getWidth()/2,
-                                (int) scaledMapPoints[i+1].getY() + getHeight()/2
+                            (int) scaledMapPoints[i].getX() + getWidth()/2,
+                            (int) scaledMapPoints[i].getY() + getHeight()/2,
+                            (int) scaledMapPoints[i+1].getX() + getWidth()/2,
+                            (int) scaledMapPoints[i+1].getY() + getHeight()/2
                         );
                     }
+                    // draw arrow at the end, representing the direction of the robot
+                    // g.drawLine(
+                    //     scaledMapPoints[scaledMapPoints.length - 1].getX(),
+                    //     scaledMapPoints[scaledMapPoints.length - 1].getY(),
+                    //     scaledMapPoints[scaledMapPoints.length - 1].getX(),
+                    //     scaledMapPoints[scaledMapPoints.length - 1].getX()
+                    // );
                 }
             }
         };
-        linePanel.setPreferredSize(new Dimension(450, 450));
-        linePanel.setMinimumSize(new Dimension(450, 450));
+        linePanel.setPreferredSize(new Dimension(550, 550));
+        linePanel.setMinimumSize(new Dimension(550, 550));
         linePanel.setBackground(Theme.BACKGROUND_LIGHT_VARIANT_COLOR);
         mapPanel.add(linePanel);
 
         // East panel
         JPanel eastPanel = new JPanel(new BorderLayout());
         eastPanel.add(mapPanel, BorderLayout.CENTER);
-        eastPanel.add(mapControlsPanel, BorderLayout.SOUTH);
+
+        JPanel southPanel = new JPanel(new BorderLayout());
+        southPanel.add(specialMovementPannel);
 
         // This panel
         setLayout(new BorderLayout());
         setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
         add(eastPanel, BorderLayout.CENTER);
         add(westPanel, BorderLayout.WEST);
+        add(southPanel, BorderLayout.SOUTH);
     }
 
     private void addToggleButton(String label, MovementCommand movementCommand) {
@@ -190,6 +180,25 @@ public class MainPanel extends JPanel {
             }
         });
         movementControlsPanel.add(toggleButton);
+    }
+
+    private void addPushButton(String label, SpecialMovementCommand specialMovementCommand) {
+        SimpleButton simpleButton = new SimpleButton(label);
+        simpleButton.addActionListener(_ -> {
+            try {
+                switch (specialMovementCommand) {
+                    case REVERSE -> robotController.reverse();
+                    case REVERSE_CORNER -> robotController.reverseCorner();
+                    case THREE_POINT_TURN -> robotController.threePointTurn();
+                    case U_TURN -> robotController.uTurn();
+                    case PARK_IN_BOX_FORWARD -> robotController.parkInBoxForward();
+                    case EMERGENCY_STOP -> robotController.stop();
+                }
+            } catch (IOException | InterruptedException e) {
+                System.err.println(e.getMessage());
+            }
+        });
+        specialMovementPannel.add(simpleButton);
     }
 
     /**
@@ -231,8 +240,8 @@ public class MainPanel extends JPanel {
             }
         }
 
-//        debugMap();
-//        mapHandler.debugMap();
+    //    debugMap();
+    //    mapHandler.debugMap();
 
         mapHandler.updateMap(directionList, movementTimesList);
         this.scaledMapPoints = mapHandler.getMap(directionList, movementTimesList);
