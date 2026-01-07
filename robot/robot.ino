@@ -37,6 +37,9 @@ const int onLineCheckFrequency = 500;               // How often should the line
 unsigned long actionStartMillis = 0;                // Time when the current action has been started
 bool hasMoved = false;                              // True if the robot has moved since it started
 bool testForSharpTurn = false;
+bool reversing = false;
+unsigned long reverseStartMillis = 0;
+int reverseTimeout = 0;
 
 unsigned long previousUltrasonicMillis = 0;
 const int ultrasonicCheckInterval = 200;  // Check ultrasonic every 200ms instead of every
@@ -375,11 +378,16 @@ void route(WiFiClient& c, const String& path, const String& q) {
     handleFollowLine(c);
     return;
   }
+  if (path == "/reverse") {
+    handleReverse(c, q);
+    return;
+  }
 }
 
 void handleForward(WiFiClient& client) {
   followingLine = false;    // Disable line following as the user has explicitly requested that the robot goes forward
   testForSharpTurn = false;
+  reversing = true;
   moveForward();
   const char body[] = "Moving Forward";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -395,6 +403,7 @@ void handleForward(WiFiClient& client) {
 void handleBackwards(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  reversing = true;
   moveBackwards();
   const char body[] = "Moving Backwards";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -410,6 +419,7 @@ void handleBackwards(WiFiClient& client) {
 void handleRight(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  reversing = true;
   moveRight();
   const char body[] = "Moving Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -425,6 +435,7 @@ void handleRight(WiFiClient& client) {
 void handleLeft(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  reversing = true;
   moveLeft();
   const char body[] = "Moving Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -440,6 +451,7 @@ void handleLeft(WiFiClient& client) {
 void handleRotateRight(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  reversing = true;
   rotateRight();
   const char body[] = "Rotating Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -455,6 +467,7 @@ void handleRotateRight(WiFiClient& client) {
 void handleRotateLeft(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  reversing = true;
   rotateLeft();
   const char body[] = "Rotating Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -470,6 +483,7 @@ void handleRotateLeft(WiFiClient& client) {
 void handleStop(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  reversing = true;
   stopAllMotors();
   const char body[] = "Stopped";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -485,7 +499,27 @@ void handleStop(WiFiClient& client) {
 void handleFollowLine(WiFiClient& client) {
   followingLine = true;
   testForSharpTurn = false;
+  reversing = true;
   const char body[] = "Following line";
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/html\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: ");
+  client.print(sizeof(body) - 1);
+  client.print("\r\n\r\n");
+  client.print(body);
+  delay(1);
+}
+
+void handleReverse(WiFiClient& client, const String& q) {
+  if (q.indexOf("value=") >= 0) {
+    reverseTimeout = q.substring(q.indexOf("value=") + 6).toInt();
+  }
+  followingLine = false;
+  testForSharpTurn = false;
+  reversing = true;
+  reverseStartMillis = millis();
+  const char body[] = "Reversing";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -559,6 +593,13 @@ void loop() {
 
   if (followingLine) {
     followLine();
+  }
+
+  if (reversing && millis() - reverseStartMillis < reverseTimeout) {
+    moveBackwards();
+  } else if (reversing && millis() - reverseStartMillis > reverseTimeout) {
+    reversing = false;
+    stopAllMotors();
   }
 
   delay(5);  // Reduced from 50ms
