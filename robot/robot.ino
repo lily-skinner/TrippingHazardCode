@@ -27,6 +27,7 @@ const char rightRotation = 'e';
 const char leftRotation = 'q';
 
 char lastMotionCmd = stopped;                       // Stores the last direction command
+char beforeLastMotionCmd = stopped;
 const int stopThreshold = 30;                       // Threshold emergency stop distance (cm)
 bool emergencyStopTriggered = false;                // True if robot engaged emergency stop
 bool followingLine = false;                         // True if robot is following line
@@ -35,6 +36,7 @@ unsigned long previousMillisGoingForward = 0;       // Time when robot last star
 const int onLineCheckFrequency = 500;               // How often should the line test be run
 unsigned long actionStartMillis = 0;                // Time when the current action has been started
 bool hasMoved = false;                              // True if the robot has moved since it started
+bool testForSharpTurn = false;
 
 unsigned long previousUltrasonicMillis = 0;
 const int ultrasonicCheckInterval = 200;  // Check ultrasonic every 200ms instead of every
@@ -68,6 +70,7 @@ void logMotionCmd(char command) {
       cmdTimes[step] = millis() - actionStartMillis;    // Save the time an action has run for
       actionStartMillis = millis();                     // Save the current time as a new action will be run
       step++;
+      beforeLastMotionCmd = lastMotionCmd;
       lastMotionCmd = command;                          // Record the action that will be run
     }
   } else {
@@ -376,6 +379,7 @@ void route(WiFiClient& c, const String& path, const String& q) {
 
 void handleForward(WiFiClient& client) {
   followingLine = false;    // Disable line following as the user has explicitly requested that the robot goes forward
+  testForSharpTurn = false;
   moveForward();
   const char body[] = "Moving Forward";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -390,6 +394,7 @@ void handleForward(WiFiClient& client) {
 
 void handleBackwards(WiFiClient& client) {
   followingLine = false;
+  testForSharpTurn = false;
   moveBackwards();
   const char body[] = "Moving Backwards";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -404,6 +409,7 @@ void handleBackwards(WiFiClient& client) {
 
 void handleRight(WiFiClient& client) {
   followingLine = false;
+  testForSharpTurn = false;
   moveRight();
   const char body[] = "Moving Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -418,6 +424,7 @@ void handleRight(WiFiClient& client) {
 
 void handleLeft(WiFiClient& client) {
   followingLine = false;
+  testForSharpTurn = false;
   moveLeft();
   const char body[] = "Moving Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -432,6 +439,7 @@ void handleLeft(WiFiClient& client) {
 
 void handleRotateRight(WiFiClient& client) {
   followingLine = false;
+  testForSharpTurn = false;
   rotateRight();
   const char body[] = "Rotating Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -446,6 +454,7 @@ void handleRotateRight(WiFiClient& client) {
 
 void handleRotateLeft(WiFiClient& client) {
   followingLine = false;
+  testForSharpTurn = false;
   rotateLeft();
   const char body[] = "Rotating Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -460,6 +469,7 @@ void handleRotateLeft(WiFiClient& client) {
 
 void handleStop(WiFiClient& client) {
   followingLine = false;
+  testForSharpTurn = false;
   stopAllMotors();
   const char body[] = "Stopped";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -474,6 +484,7 @@ void handleStop(WiFiClient& client) {
 
 void handleFollowLine(WiFiClient& client) {
   followingLine = true;
+  testForSharpTurn = false;
   const char body[] = "Following line";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
@@ -537,11 +548,12 @@ void loop() {
       stopAllMotors();
       emergencyStopTriggered = true;
       followingLine = false;
+      testForSharpTurn = false;
     }
   }
 
   // Run line test if the robot is following a line and has been going forward for the interval 'onLineCheckFrequency'
-  if (followingLine && lastMotionCmd == forward && millis() - previousMillisGoingForward > onLineCheckFrequency) {
+  if (followingLine && testForSharpTurn && millis() - previousMillisGoingForward > onLineCheckFrequency) {
     checkIfOnLine();
   }
 
@@ -583,6 +595,10 @@ void followLine() {
     rotateLeftSharp();
   } else {                                                                      // Both IR sensors do NOT see the line -> line should be in the middle, continue going strait
     moveForward();
+    if (lastMotionCmd == forward && (beforeLastMotionCmd == rightRotation || beforeLastMotionCmd == leftRotation)) {
+      Serial.println("Test for sharp turn enabled");
+      testForSharpTurn = true;
+    }
   }
 }
 
@@ -616,37 +632,47 @@ void handleIntersection() {
 
 // Sequence of actions to check if robot is on the line
 void checkIfOnLine() {
+  Serial.println("Check if ");
   // Rotate to the right until the left IR sensor sees the line or until time has passed for the test
   unsigned long previousMillis = millis();
-  readIRSensors();  // Use faster IR only
-  while (irLeftAnalog <= irLineThreshold && millis() - previousMillis < 4000) {
-    readIRSensors();  // Use faster IR only
-    rotateRight();
-    delay(5);  // Small delay
-  }
-  // Check again to make sure time is not the factor that has caused the program to exit the loop
-  if (irLeftAnalog > irLineThreshold) {
-    // Test passed, stop all motors and continue following line
-    stopAllMotors();
-    return;
+
+  if (beforeLastMotionCmd == rightRotation) {
+    Serial.println("beforeLastMotionCmd: rightRotation");
+    while ((irLeftAnalog <= irLineThreshold || irRightAnalog <= irLineThreshold) && millis() - previousMillis < 6000) {
+      readIRSensors();  // Use faster IR only
+      rotateRight();
+      delay(5);  // Small delay
+    }
+    Serial.println("After loop");
+
+    // Check again to make sure time is not the factor that has caused the program to exit the loop
+    if (irLeftAnalog > irLineThreshold || irRightAnalog > irLineThreshold) {
+      Serial.println("Condition passed");
+      // Test passed, stop all motors and continue following line
+      testForSharpTurn = false;
+      return;
+    }
+  } else if (beforeLastMotionCmd == leftRotation) {
+    Serial.println("beforeLastMotionCmd: leftRotation");
+    while ((irLeftAnalog <= irLineThreshold || irRightAnalog <= irLineThreshold) && millis() - previousMillis < 6000) {
+      readIRSensors();  // Use faster IR only
+      rotateLeft();
+      delay(5);  // Small delay
+    }
+    Serial.println("After loop");
+
+    // Check again to make sure time is not the factor that has caused the program to exit the loop
+    if (irLeftAnalog > irLineThreshold || irRightAnalog > irLineThreshold) {
+      Serial.println("Condition passed");
+      testForSharpTurn = false;
+      return;
+    }
   }
 
-  // If the robot has not passed the test whilst rotating to the right, rotate to the left until the right IR sensor sees the line or until time has passed for the test
-  previousMillis = millis();
-  readIRSensors();  // Use faster IR only
-  while (irRightAnalog <= irLineThreshold && millis() - previousMillis < 8000) {
-    readIRSensors();  // Use faster IR only
-    rotateLeft();
-    delay(5);  // Small delay
-  }
-  // Check again to make sure time is not the factor that has caused the program to exit the loop
-  if (irRightAnalog > irLineThreshold) {
-    // Test passed, stop all motors and continue following line
-    stopAllMotors();
-    return;
-  }
   // Both tests failed -> robot is not on a line
+  Serial.println("Tests failed");
   stopAllMotors();
+  testForSharpTurn = false;
   followingLine = false;  // TODO: Trace back steps (now simply stops)
 }
 
