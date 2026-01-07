@@ -638,10 +638,9 @@ void checkIfOnLine() {
 
   if (beforeLastMotionCmd == rightRotation) {
     Serial.println("beforeLastMotionCmd: rightRotation");
-    while ((irLeftAnalog <= irLineThreshold || irRightAnalog <= irLineThreshold) && millis() - previousMillis < 6000) {
+    while (irLeftAnalog <= irLineThreshold && irRightAnalog <= irLineThreshold && millis() - previousMillis < 6000) {
       readIRSensors();  // Use faster IR only
       rotateRight();
-      delay(5);  // Small delay
     }
     Serial.println("After loop");
 
@@ -654,10 +653,9 @@ void checkIfOnLine() {
     }
   } else if (beforeLastMotionCmd == leftRotation) {
     Serial.println("beforeLastMotionCmd: leftRotation");
-    while ((irLeftAnalog <= irLineThreshold || irRightAnalog <= irLineThreshold) && millis() - previousMillis < 6000) {
+    while (irLeftAnalog <= irLineThreshold && irRightAnalog <= irLineThreshold && millis() - previousMillis < 6000) {
       readIRSensors();  // Use faster IR only
       rotateLeft();
-      delay(5);  // Small delay
     }
     Serial.println("After loop");
 
