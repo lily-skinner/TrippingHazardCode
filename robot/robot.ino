@@ -51,6 +51,20 @@ int irRightDigital = 0;
 int irLeftAnalog = 0;
 int irRightAnalog = 0;
 
+// Speed configuration (adjustable)
+int speedForward = 85;
+int speedBackward = 85;
+int speedTurns = 120;
+int speedRotate = 85;
+int speedSharpFast = 90;
+int speedSharpSlow = 70;
+
+float speedScale = 1.0;
+
+int scaledSpeed(int base) {
+    return (base * speedScale);
+}
+
 const char ssid[] = "FeatherAP";                    // WiFi network name (SSID)
 const char pass[] = "psEJdNzZ";                     // WiFI network password (>= 8 chars for WPA2)
 WiFiServer server(80);
@@ -105,7 +119,7 @@ void setMotor(int pwm, int dir, int speed, bool forward) {
 // Read Right forward: true
 
 void moveForward() {
-  int motorSpeed = 85;
+  int motorSpeed = scaledSpeed(speedForward);
 
   if (lastMotionCmd != forward) {                   // If the robot has not been going forward already, log the movement
     previousMillisGoingForward = millis();
@@ -124,7 +138,7 @@ void moveForward() {
 
 // Refer to logic for moveForward
 void moveBackwards() {
-  int motorSpeed = 85;
+  int motorSpeed = scaledSpeed(speedBackward);
 
   if (lastMotionCmd != backwards) {
     logMotionCmd(backwards);
@@ -141,7 +155,7 @@ void moveBackwards() {
 
 // Refer to logic for moveForward
 void moveLeft() {
-  int motorSpeed = 120;
+  int motorSpeed = scaledSpeed(speedTurns);
 
   if (lastMotionCmd != left) {
     logMotionCmd(left);
@@ -158,7 +172,7 @@ void moveLeft() {
 
 // Refer to logic for moveForward
 void moveRight() {
-  int motorSpeed = 120;
+  int motorSpeed = scaledSpeed(speedTurns);
 
   if (lastMotionCmd != right) {
     logMotionCmd(right);
@@ -175,7 +189,7 @@ void moveRight() {
 
 // Refer to logic for moveForward
 void rotateLeft() {
-  int motorSpeed = 85;
+  int motorSpeed = scaledSpeed(speedRotate);
 
   if (lastMotionCmd != leftRotation) {
     logMotionCmd(leftRotation);
@@ -192,7 +206,7 @@ void rotateLeft() {
 
 // Refer to logic for moveForward
 void rotateRight() {
-  int motorSpeed = 85;
+  int motorSpeed = scaledSpeed(speedRotate);
 
   if (lastMotionCmd != rightRotation) {
     logMotionCmd(rightRotation);
@@ -209,8 +223,8 @@ void rotateRight() {
 
 // Refer to logic for moveForward
 void rotateLeftSharp() {
-  int fastMotorSpeed = 90;
-  int slowMotorSpeed = 70;
+  int fastMotorSpeed = scaledSpeed(speedSharpFast);
+  int slowMotorSpeed = scaledSpeed(speedSharpSlow);
 
   if (lastMotionCmd != leftRotation) {
     // TODO: It's not "leftRotation" but something else
@@ -227,8 +241,8 @@ void rotateLeftSharp() {
 
 // Refer to logic for moveForward
 void rotateRightSharp() {
-  int fastMotorSpeed = 90;
-  int slowMotorSpeed = 70;
+  int fastMotorSpeed = scaledSpeed(speedSharpFast);
+  int slowMotorSpeed = scaledSpeed(speedSharpSlow);
 
   if (lastMotionCmd != rightRotation) {
     // TODO: It's not "rightRotation" but something else
@@ -370,6 +384,10 @@ void route(WiFiClient& c, const String& path, const String& q) {
   }
   if (path == "/followLine") {
     handleFollowLine(c);
+    return;
+  }
+  if (path == "/setSpeed") {
+    handleSetSpeed(c, q);
     return;
   }
 }
@@ -522,6 +540,23 @@ void handleStatus(WiFiClient& client) {
   // Do not clear the log arrays here as they will not have been transferred yet
 
   delay(1);
+}
+
+void handleSetSpeed(WiFiClient& client, const String& q) {
+
+  if (q.indexOf("value=") >= 0) {
+    int percent = q.substring(q.indexOf("value=") + 6).toInt();
+    speedScale = constrain(percent, 0, 300) / 100.0;
+  }
+
+  const char body[] = "Speed updated";
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/plain\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: ");
+  client.print(sizeof(body) - 1);
+  client.print("\r\n\r\n");
+  client.print(body);
 }
 
 void loop() {
