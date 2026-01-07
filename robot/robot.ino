@@ -36,6 +36,9 @@ unsigned long previousMillisGoingForward = 0;       // Time when robot last star
 const int onLineCheckFrequency = 500;               // How often should the line test be run
 unsigned long actionStartMillis = 0;                // Time when the current action has been started
 bool hasMoved = false;                              // True if the robot has moved since it started
+bool flagBoxDetected = false;                       // True if box has been detected (Used for parking in box)
+bool parkInBox = false;
+
 bool testForSharpTurn = false;
 bool reversing = false;
 unsigned long reverseStartMillis = 0;
@@ -382,12 +385,17 @@ void route(WiFiClient& c, const String& path, const String& q) {
     handleReverse(c, q);
     return;
   }
+  if (path == "/parkInBoxForward") {
+    handleParkInBoxForward(c);
+    return;
+  }
 }
 
 void handleForward(WiFiClient& client) {
   followingLine = false;    // Disable line following as the user has explicitly requested that the robot goes forward
   testForSharpTurn = false;
-  reversing = true;
+  reversing = false;
+  parkInBox = false;
   moveForward();
   const char body[] = "Moving Forward";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -403,7 +411,8 @@ void handleForward(WiFiClient& client) {
 void handleBackwards(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
-  reversing = true;
+  reversing = false;
+  parkInBox = false;
   moveBackwards();
   const char body[] = "Moving Backwards";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -419,7 +428,8 @@ void handleBackwards(WiFiClient& client) {
 void handleRight(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
-  reversing = true;
+  reversing = false;
+  parkInBox = false;
   moveRight();
   const char body[] = "Moving Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -435,7 +445,8 @@ void handleRight(WiFiClient& client) {
 void handleLeft(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
-  reversing = true;
+  reversing = false;
+  parkInBox = false;
   moveLeft();
   const char body[] = "Moving Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -451,7 +462,8 @@ void handleLeft(WiFiClient& client) {
 void handleRotateRight(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
-  reversing = true;
+  reversing = false;
+  parkInBox = false;
   rotateRight();
   const char body[] = "Rotating Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -467,7 +479,8 @@ void handleRotateRight(WiFiClient& client) {
 void handleRotateLeft(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
-  reversing = true;
+  reversing = false;
+  parkInBox = false;
   rotateLeft();
   const char body[] = "Rotating Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -483,7 +496,8 @@ void handleRotateLeft(WiFiClient& client) {
 void handleStop(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
-  reversing = true;
+  reversing = false;
+  parkInBox = false;
   stopAllMotors();
   const char body[] = "Stopped";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -499,7 +513,8 @@ void handleStop(WiFiClient& client) {
 void handleFollowLine(WiFiClient& client) {
   followingLine = true;
   testForSharpTurn = false;
-  reversing = true;
+  reversing = false;
+  parkInBox = false;
   const char body[] = "Following line";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
@@ -518,8 +533,25 @@ void handleReverse(WiFiClient& client, const String& q) {
   followingLine = false;
   testForSharpTurn = false;
   reversing = true;
+  parkInBox = false;
   reverseStartMillis = millis();
   const char body[] = "Reversing";
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/html\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: ");
+  client.print(sizeof(body) - 1);
+  client.print("\r\n\r\n");
+  client.print(body);
+  delay(1);
+}
+
+void handleParkInBoxForward(WiFiClient& client) {
+  followingLine = false;
+  testForSharpTurn = false;
+  reversing = false;
+  parkInBox = true;
+  const char body[] = "Parked in Box Forward";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -602,6 +634,10 @@ void loop() {
     stopAllMotors();
   }
 
+  if (parkInBox) {
+    parkInBoxForward();
+  }
+
   delay(5);  // Reduced from 50ms
              //much more responsive for thin lines
 
@@ -640,6 +676,20 @@ void followLine() {
       Serial.println("Test for sharp turn enabled");
       testForSharpTurn = true;
     }
+  }
+}
+
+void parkInBoxForward() {
+   moveForward();
+
+  if(irLeftAnalog > irLineThreshold && irRightAnalog > irLineThreshold && flagBoxDetected == false) {
+    flagBoxDetected = true;
+    moveForward();
+    delay(100);
+  } else if (irLeftAnalog > irLineThreshold && irRightAnalog > irLineThreshold && flagBoxDetected == true) {
+    stopAllMotors();
+    parkInBox = false;
+    flagBoxDetected = false;
   }
 }
 
