@@ -32,7 +32,7 @@ bool emergencyStopTriggered = false;                // True if robot engaged eme
 bool followingLine = false;                         // True if robot is following line
 const int irLineThreshold = 90;                     // Threshold value of analog IR output considered do detect line
 unsigned long previousMillisGoingForward = 0;       // Time when robot last started going forward (used to run line test)
-const int onLineCheckFrequency = 5000;              // How often should the line test be run
+const int onLineCheckFrequency = 500;               // How often should the line test be run
 unsigned long actionStartMillis = 0;                // Time when the current action has been started
 bool hasMoved = false;                              // True if the robot has moved since it started
 
@@ -105,7 +105,7 @@ void setMotor(int pwm, int dir, int speed, bool forward) {
 // Read Right forward: true
 
 void moveForward() {
-  int motorSpeed = 85;
+  int motorSpeed = 75;
 
   if (lastMotionCmd != forward) {                   // If the robot has not been going forward already, log the movement
     previousMillisGoingForward = millis();
@@ -124,7 +124,7 @@ void moveForward() {
 
 // Refer to logic for moveForward
 void moveBackwards() {
-  int motorSpeed = 85;
+  int motorSpeed = 75;
 
   if (lastMotionCmd != backwards) {
     logMotionCmd(backwards);
@@ -525,6 +525,8 @@ void handleStatus(WiFiClient& client) {
 }
 
 void loop() {
+  readIRSensors();
+
   // Only read sonar periodically when moving forward (for emergency stop)
   if (lastMotionCmd == forward && millis() - previousUltrasonicMillis >= ultrasonicCheckInterval) {
     previousUltrasonicMillis = millis();
@@ -544,7 +546,6 @@ void loop() {
   }
 
   if (followingLine) {
-    readIRSensors();
     followLine();
   }
 
@@ -597,18 +598,16 @@ void handleIntersection() {
     while(irRightAnalog > irLineThreshold || irLeftAnalog > irLineThreshold) {
       readIRSensors();  // Use faster IR only
       rotateRightSharp();
-      delay(5);  // Small delay to prevent excessive sensor polling
-    }            // Removed extra delay here
+    }
     // Line is between the sensors, continue following line
   } else {
     // Right IR sensor does not see line -> assume T-section that the robot has driven over
     // Move the robot slightly forward and then rotate it to the right until it sees the line again
     moveForward();
-    delay(100);  // Reduced from 250ms for faster response
+    delay(250);
     while(irRightAnalog <= irLineThreshold) {
       readIRSensors();  // Use faster IR only
       rotateRight();
-      delay(5);  // Small delay
     }
     // Robot has found the line, continue along it
   }
@@ -620,7 +619,7 @@ void checkIfOnLine() {
   // Rotate to the right until the left IR sensor sees the line or until time has passed for the test
   unsigned long previousMillis = millis();
   readIRSensors();  // Use faster IR only
-  while (irLeftAnalog <= irLineThreshold && millis() - previousMillis < 2000) {
+  while (irLeftAnalog <= irLineThreshold && millis() - previousMillis < 4000) {
     readIRSensors();  // Use faster IR only
     rotateRight();
     delay(5);  // Small delay
@@ -635,7 +634,7 @@ void checkIfOnLine() {
   // If the robot has not passed the test whilst rotating to the right, rotate to the left until the right IR sensor sees the line or until time has passed for the test
   previousMillis = millis();
   readIRSensors();  // Use faster IR only
-  while (irRightAnalog <= irLineThreshold && millis() - previousMillis < 4000) {
+  while (irRightAnalog <= irLineThreshold && millis() - previousMillis < 8000) {
     readIRSensors();  // Use faster IR only
     rotateLeft();
     delay(5);  // Small delay
