@@ -31,7 +31,7 @@ char beforeLastMotionCmd = stopped;
 const int stopThreshold = 30;                       // Threshold emergency stop distance (cm)
 bool emergencyStopTriggered = false;                // True if robot engaged emergency stop
 bool followingLine = false;                         // True if robot is following line
-const int irLineThreshold = 60;                     // Threshold value of analog IR output considered do detect line
+const int irLineThreshold = 65;                     // Threshold value of analog IR output considered do detect line
 unsigned long previousMillisGoingForward = 0;       // Time when robot last started going forward (used to run line test)
 const int onLineCheckFrequency = 500;               // How often should the line test be run
 unsigned long actionStartMillis = 0;                // Time when the current action has been started
@@ -55,10 +55,8 @@ String cmdSequence[N];                              // Holds the actions that ha
 
 // Sensor reading placeholders
 int sonarDistance = 0;
-int irLeftDigital = 0;
-int irRightDigital = 0;
-int irLeftAnalog = 0;
-int irRightAnalog = 0;
+int irRightAnalog[2]  = {0,0};
+int irLeftAnalog[2]  = {0,0};
 
 // Speed configuration (adjustable)
 int speedForward = 75;
@@ -626,8 +624,8 @@ void handleStatus(WiFiClient& client) {
   String json;
 
   doc["sonarDistance"] = getDistance();
-  doc["irRightAnalog"] = irRightAnalog;
-  doc["irLeftAnalog"] = irLeftAnalog;
+  doc["irRightAnalog"] = irRightAnalog[1];
+  doc["irLeftAnalog"] = irLeftAnalog[1];
 
   JsonArray cmdTimesJson = doc["cmdTimes"].to<JsonArray>();
   JsonArray cmdSequenceJson  = doc["cmdSequence"].to<JsonArray>();
@@ -718,6 +716,10 @@ void loop() {
 
   if (followingLine) {
     followLine();
+    Serial.print("irLeftAnalog=");
+    Serial.print(irLeftAnalog[2]);
+    Serial.print(", irRightAnalog=");
+    Serial.println(irRightAnalog[2]);
   }
 
   if (reversing && millis() - reverseStartMillis < reverseTimeout) {
@@ -735,7 +737,7 @@ void loop() {
     spiralSearch();
   }
 
-  delay(5);  // Reduced from 50ms
+  // delay(5);  // Reduced from 50ms
              //much more responsive for thin lines
 
   WiFiClient client = server.available();
@@ -761,11 +763,13 @@ void loop() {
 }
 
 void followLine() {
-  if (irRightAnalog > irLineThreshold && irLeftAnalog > irLineThreshold) {      // Both IR sensors detect line -> intersection
-    handleIntersection();
-  } else if (irRightAnalog > irLineThreshold) {                                 // Only right IR sensor sees line -> robot is veering to the left, correct by going right
+  if (isRightIrAboveThreshold() && isLeftIrAboveThreshold()) {      // Both IR sensors detect line -> intersection
+    // handleIntersection();
+    stopAllMotors();
+    followingLine = false;
+  } else if (isRightIrAboveThreshold()) {                                 // Only right IR sensor sees line -> robot is veering to the left, correct by going right
     rotateRight();
-  } else if (irLeftAnalog > irLineThreshold) {                                  // Only left IR sensor sees line -> robot is veering to the right, correct by going left
+  } else if (isLeftIrAboveThreshold()) {                                  // Only left IR sensor sees line -> robot is veering to the right, correct by going left
     rotateLeft();
   } else {                                                                      // Both IR sensors do NOT see the line -> line should be in the middle, continue going strait
     moveForward();
@@ -779,11 +783,11 @@ void followLine() {
 void parkInBoxForward() {
    moveForward();
 
-  if(irLeftAnalog > irLineThreshold && irRightAnalog > irLineThreshold && flagBoxDetected == false) {
+  if(isLeftIrAboveThreshold() && isRightIrAboveThreshold() && flagBoxDetected == false) {
     flagBoxDetected = true;
     moveForward();
     delay(100);
-  } else if (irLeftAnalog > irLineThreshold && irRightAnalog > irLineThreshold && flagBoxDetected == true) {
+  } else if (isLeftIrAboveThreshold() && isRightIrAboveThreshold() && flagBoxDetected == true) {
     stopAllMotors();
     parkInBox = false;
     flagBoxDetected = false;
@@ -797,7 +801,7 @@ void deadEndHandler(){
   stopAllMotors();
   delay(200);
 
-    while (irLeftAnalog <= irLineThreshold) {
+    while (isLeftIrBelowThreshold()) {
       readIRSensors(); 
       rotateRightSharp();
       if (firstLine == 0) {
@@ -815,10 +819,10 @@ void handleIntersection() {
   delay(500);       // Wait for the robot to stop
   readIRSensors();  // Use faster IR only
   // Right IR sensor sees line -> continue going along the line the right sensor sees
-  if (irRightAnalog > irLineThreshold) {
+  if (isRightIrAboveThreshold()) {
     // Rotate with centre of rotation at the front until either sensor stops seeing the line
     // By making sure the left IR sensor also does not see the line, the robot can handle branching intersection such as /-
-    while(irRightAnalog > irLineThreshold || irLeftAnalog > irLineThreshold) {
+    while(isRightIrAboveThreshold() || isLeftIrAboveThreshold()) {
       readIRSensors();  // Use faster IR only
       rotateRightSharp();
     }
@@ -828,7 +832,7 @@ void handleIntersection() {
     // Move the robot slightly forward and then rotate it to the right until it sees the line again
     moveForward();
     delay(250);
-    while(irRightAnalog <= irLineThreshold) {
+    while(isRightIrBelowThreshold()) {
       readIRSensors();  // Use faster IR only
       rotateRight();
     }
@@ -844,14 +848,14 @@ void checkIfOnLine() {
 
   if (beforeLastMotionCmd == rightRotation) {
     Serial.println("beforeLastMotionCmd: rightRotation");
-    while (irLeftAnalog <= irLineThreshold && irRightAnalog <= irLineThreshold && millis() - previousMillis < 6000) {
+    while (isLeftIrBelowThreshold() && isRightIrBelowThreshold() && millis() - previousMillis < 6000) {
       readIRSensors();  // Use faster IR only
       rotateRight();
     }
     Serial.println("After loop");
 
     // Check again to make sure time is not the factor that has caused the program to exit the loop
-    if (irLeftAnalog > irLineThreshold || irRightAnalog > irLineThreshold) {
+    if (isLeftIrAboveThreshold() || isRightIrAboveThreshold()) {
       Serial.println("Condition passed");
       // Test passed, stop all motors and continue following line
       testForSharpTurn = false;
@@ -859,14 +863,14 @@ void checkIfOnLine() {
     }
   } else if (beforeLastMotionCmd == leftRotation) {
     Serial.println("beforeLastMotionCmd: leftRotation");
-    while (irLeftAnalog <= irLineThreshold && irRightAnalog <= irLineThreshold && millis() - previousMillis < 6000) {
+    while (isLeftIrBelowThreshold() && isRightIrBelowThreshold() && millis() - previousMillis < 6000) {
       readIRSensors();  // Use faster IR only
       rotateLeft();
     }
     Serial.println("After loop");
 
     // Check again to make sure time is not the factor that has caused the program to exit the loop
-    if (irLeftAnalog > irLineThreshold || irRightAnalog > irLineThreshold) {
+    if (isLeftIrAboveThreshold() || isRightIrAboveThreshold()) {
       Serial.println("Condition passed");
       testForSharpTurn = false;
       return;
@@ -881,7 +885,7 @@ void checkIfOnLine() {
 }
 
 void spiralSearch() {
-  if (irLeftAnalog > irLineThreshold || irRightAnalog > irLineThreshold) {
+  if (isLeftIrAboveThreshold() || isRightIrAboveThreshold()) {
     spiralSearching = false;
     spiralWidening = 0;
     stopAllMotors();
@@ -914,6 +918,35 @@ int getDistance() {
 // Function to read only IR sensors (faster than reading all sensors)
 // Just read the two analog IR sensors
 void readIRSensors() {
-  irLeftAnalog = analogRead(PIN_IR_LEFT_ANALOG);
-  irRightAnalog = analogRead(PIN_IR_RIGHT_ANALOG);
+  irLeftAnalog[0] = irLeftAnalog[1];
+  irLeftAnalog[1] = analogRead(PIN_IR_LEFT_ANALOG);
+
+  irRightAnalog[0] = irRightAnalog[1];
+  irRightAnalog[1] = analogRead(PIN_IR_RIGHT_ANALOG);
+}
+
+boolean isLeftIrAboveThreshold() {
+  for (int i=0; i < 2; i++) {
+    if (irLeftAnalog[i] <= irLineThreshold) {
+      return false;
+    }
+  }
+  return true;
+}
+
+boolean isRightIrAboveThreshold() {
+  for (int i=0; i < 2; i++) {
+    if (irRightAnalog[i] <= irLineThreshold) {
+      return false;
+    }
+  }
+  return true;
+}
+
+boolean isLeftIrBelowThreshold() {
+  return !isLeftIrAboveThreshold();
+}
+
+boolean isRightIrBelowThreshold() {
+  return !isRightIrAboveThreshold();
 }
