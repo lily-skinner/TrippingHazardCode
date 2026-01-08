@@ -764,9 +764,7 @@ void loop() {
 
 void followLine() {
   if (isRightIrAboveThreshold() && isLeftIrAboveThreshold()) {      // Both IR sensors detect line -> intersection
-    // handleIntersection();
-    stopAllMotors();
-    followingLine = false;
+    handleIntersection();
   } else if (isRightIrAboveThreshold()) {                                 // Only right IR sensor sees line -> robot is veering to the left, correct by going right
     rotateRight();
   } else if (isLeftIrAboveThreshold()) {                                  // Only left IR sensor sees line -> robot is veering to the right, correct by going left
@@ -830,8 +828,6 @@ void handleIntersection() {
   } else {
     // Right IR sensor does not see line -> assume T-section that the robot has driven over
     // Move the robot slightly forward and then rotate it to the right until it sees the line again
-    moveForward();
-    delay(250);
     while(isRightIrBelowThreshold()) {
       readIRSensors();  // Use faster IR only
       rotateRight();
@@ -845,43 +841,74 @@ void handleIntersection() {
 void checkIfOnLine() {
   // Rotate to the right until the left IR sensor sees the line or until time has passed for the test
   unsigned long previousMillis = millis();
-
+  readIRSensors();
   if (beforeLastMotionCmd == rightRotation) {
-    Serial.println("beforeLastMotionCmd: rightRotation");
-    while (isLeftIrBelowThreshold() && isRightIrBelowThreshold() && millis() - previousMillis < 6000) {
-      readIRSensors();  // Use faster IR only
-      rotateRight();
+    while (isRightIrBelowThreshold() && millis() - previousMillis < 1500) {
+      readIRSensors();
+      moveBackwards();
     }
-    Serial.println("After loop");
-
-    // Check again to make sure time is not the factor that has caused the program to exit the loop
-    if (isLeftIrAboveThreshold() || isRightIrAboveThreshold()) {
-      Serial.println("Condition passed");
-      // Test passed, stop all motors and continue following line
-      testForSharpTurn = false;
-      return;
-    }
+    stopAllMotors();
+    delay(500);
   } else if (beforeLastMotionCmd == leftRotation) {
-    Serial.println("beforeLastMotionCmd: leftRotation");
-    while (isLeftIrBelowThreshold() && isRightIrBelowThreshold() && millis() - previousMillis < 6000) {
-      readIRSensors();  // Use faster IR only
+    while (isRightIrBelowThreshold() && millis() - previousMillis < 500) {
+      readIRSensors();
       rotateLeft();
     }
-    Serial.println("After loop");
-
-    // Check again to make sure time is not the factor that has caused the program to exit the loop
-    if (isLeftIrAboveThreshold() || isRightIrAboveThreshold()) {
-      Serial.println("Condition passed");
+    if (isRightIrAboveThreshold()) {
+      while(isRightIrAboveThreshold()) {
+        readIRSensors();
+        rotateRight();
+      }
+      delay(50);
+      stopAllMotors();
+      delay(500);
       testForSharpTurn = false;
       return;
     }
+    while (isLeftIrBelowThreshold() && millis() - previousMillis < 1500) {
+      readIRSensors();
+      moveBackwards();
+    }
+    stopAllMotors();
+    delay(500);
   }
 
-  // Both tests failed -> robot is not on a line
-  Serial.println("Tests failed");
-  stopAllMotors();
-  testForSharpTurn = false;
-  followingLine = false;  // TODO: Trace back steps (now simply stops)
+//   if (beforeLastMotionCmd == rightRotation) {
+//     Serial.println("beforeLastMotionCmd: rightRotation");
+//     while (isRightIrBelowThreshold() && millis() - previousMillis < 6000) {
+//       readIRSensors();  // Use faster IR only
+//       rotateRight();
+//     }
+//     Serial.println("After loop");
+//
+//     // Check again to make sure time is not the factor that has caused the program to exit the loop
+//     if (isRightIrAboveThreshold()) {
+//       Serial.println("Condition passed");
+//       // Test passed, stop all motors and continue following line
+//       testForSharpTurn = false;
+//       return;
+//     }
+//   } else if (beforeLastMotionCmd == leftRotation) {
+//     Serial.println("beforeLastMotionCmd: leftRotation");
+//     while (isLeftIrBelowThreshold() && isRightIrBelowThreshold() && millis() - previousMillis < 6000) {
+//       readIRSensors();  // Use faster IR only
+//       rotateLeft();
+//     }
+//     Serial.println("After loop");
+//
+//     // Check again to make sure time is not the factor that has caused the program to exit the loop
+//     if (isLeftIrAboveThreshold() || isRightIrAboveThreshold()) {
+//       Serial.println("Condition passed");
+//       testForSharpTurn = false;
+//       return;
+//     }
+//   }
+//
+//   // Both tests failed -> robot is not on a line
+//   Serial.println("Tests failed");
+//   stopAllMotors();
+//   testForSharpTurn = false;
+//   followingLine = false;  // TODO: Trace back steps (now simply stops)
 }
 
 void spiralSearch() {
