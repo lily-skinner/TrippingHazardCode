@@ -106,13 +106,13 @@ public class RobotController {
     }
 
     /**
-     * Special maneuver reverse
+     * Special maneuver reverse. reverseTime is in ms
      * @throws IOException
      * @throws InterruptedException
      * @throws HttpConnectTimeoutException Thrown when the communication times out
      */
-    public void reverse() throws IOException, InterruptedException {
-        getResource(baseUrl + "reverse");
+    public void reverse(int reverseTime) throws IOException, InterruptedException {
+        getResource(baseUrl + "reverse?time=" + reverseTime);
     }
 
     /**
@@ -182,7 +182,7 @@ public class RobotController {
      * @throws HttpConnectTimeoutException Thrown when the communication times out
      */
     public void updateMotorSpeed(int newValue) throws IOException, InterruptedException {
-        getResource(baseUrl + "updateMotorSpeed?value=" + newValue);
+        getResource(baseUrl + "setSpeed?value=" + newValue);
     }
 
     /**

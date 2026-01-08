@@ -4,22 +4,20 @@ import data.RobotController;
 import data.model.MovementCommand;
 import data.model.SpecialMovementCommand;
 import data.model.Status;
-import ui.component.SimpleButton;
 import ui.component.StatusItem;
 import ui.component.ToggleButton;
-import ui.component.motorSliderChangeListener;
 import ui.logic.MapHandler;
 import ui.logic.ToggleNotifier;
 
 import javax.swing.*;
-import javax.swing.border.Border;
-import javax.swing.border.MatteBorder;
 import java.awt.*;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Random;
 
 public class MainPanel extends JPanel {
+
+    private final int MS_PER_CM_SPEED = 2;
 
     private final ToggleNotifier toggleNotifier;
     private final RobotController robotController;
@@ -32,6 +30,7 @@ public class MainPanel extends JPanel {
     private final ArrayList<Double> movementTimesList = new ArrayList<>();
     private Point[] scaledMapPoints = new Point[0];
     private final double tuningValue = .01;
+    private int reverseDistance = 100;
 
     private final StatusItem rightIr = new StatusItem("Right IR Sensor", "ERROR: Missing Value");  
     private final StatusItem leftIr = new StatusItem("Left IR Sensor", "ERROR: Missing Value");
@@ -45,7 +44,6 @@ public class MainPanel extends JPanel {
         // Line following toggle
         ToggleButton lineFollowingToggle = new ToggleButton("Follow line", toggleNotifier);
         lineFollowingToggle.setPreferredSize(new Dimension(300, 100));
-        // lineFollowingToggle.setFont(this.getFont().deriveFont(14f));
         lineFollowingToggle.addActionListener(_ -> {
             try {
                 if (lineFollowingToggle.isToggled()) {
@@ -55,7 +53,6 @@ public class MainPanel extends JPanel {
                 }
                 lineFollowingToggle.toggle();
             } catch (IOException | InterruptedException e) {
-                // TODO: Handle error
                 System.err.println("Line following button error:\n" + e.getMessage());
             }
         });
@@ -87,7 +84,7 @@ public class MainPanel extends JPanel {
         title.setForeground(Theme.TEXT_COLOR);
         titlePanel.setBackground(Theme.BACKGROUND_COLOR);
         titlePanel.add(title);
-        titlePanel.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
+        titlePanel.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
         titlePanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, titlePanel.getPreferredSize().height));
 
         // Status panel
@@ -98,7 +95,7 @@ public class MainPanel extends JPanel {
         rightIr.setMaximumSize(new Dimension(Integer.MAX_VALUE, rightIr.getPreferredSize().height));
         leftIr.setMaximumSize(new Dimension(Integer.MAX_VALUE, leftIr.getPreferredSize().height));
         sonarDistance.setMaximumSize(new Dimension(Integer.MAX_VALUE, sonarDistance.getPreferredSize().height));
-        sonarDistance.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        sonarDistance.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
         statusPanel.add(titlePanel);
         statusPanel.add(rightIr);
         statusPanel.add(leftIr);
@@ -154,17 +151,15 @@ public class MainPanel extends JPanel {
 
         motorSlider.addChangeListener(event -> {
             JSlider slider = (JSlider) event.getSource();
-            // if (!slider.getValueIsAdjusting()) { // slider stopped adjusting
-                try {
-                    if (!slider.getValueIsAdjusting()) {
-                        robotController.updateMotorSpeed(slider.getValue());
-                        mapHandler.setMotorSpeedModifier(slider.getValue());
-                    }
-                    motorSpeedPercentage.setText(String.valueOf(motorSlider.getValue()));
-                } catch (IOException | InterruptedException e) {
-                    System.err.println("Motor Slider Error:\n" + e.getMessage());
+            try {
+                if (!slider.getValueIsAdjusting()) {
+                    robotController.updateMotorSpeed(slider.getValue());
+                    mapHandler.setMotorSpeedModifier(slider.getValue());
                 }
-            // }
+                motorSpeedPercentage.setText(String.valueOf(motorSlider.getValue()));
+            } catch (IOException | InterruptedException e) {
+                System.err.println("Motor Slider Error:\n" + e.getMessage());
+            }
         });
 
         motorSpeedPercentage.addActionListener(e -> {
@@ -188,14 +183,43 @@ public class MainPanel extends JPanel {
         motorSlider.setBackground(Theme.BACKGROUND_COLOR);
         motorSpeedDisplay.setBackground(Theme.BACKGROUND_COLOR);
         motorSpeedPercentage.setBackground(Theme.BACKGROUND_LIGHT_VARIANT_COLOR);
-        motorSpeedPercentage.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
+        motorSpeedPercentage.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
         text.setBackground(Theme.BACKGROUND_COLOR);
         percentage.setBackground(Theme.BACKGROUND_COLOR);
+        specialMovementPannel.setBackground(Theme.BACKGROUND_COLOR);
 
         motorSpeedDisplay.setForeground(Theme.TEXT_COLOR);
         motorSpeedPercentage.setForeground(Theme.TEXT_COLOR);
         text.setForeground(Theme.TEXT_COLOR);
         percentage.setForeground(Theme.TEXT_COLOR);
+
+        // Reverse distance display
+        JLabel reverseDistanceText = new JLabel("Reverse distance (cm):");
+        reverseDistanceText.setBackground(Theme.BACKGROUND_COLOR);
+        reverseDistanceText.setForeground(Theme.TEXT_COLOR);
+        JTextField reverseDistanceUserInput = new JTextField(5);
+        reverseDistanceUserInput.setText("10");
+        reverseDistanceUserInput.setBackground(Theme.BACKGROUND_LIGHT_VARIANT_COLOR);
+        reverseDistanceUserInput.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
+        reverseDistanceUserInput.setForeground(Theme.TEXT_COLOR);
+
+        reverseDistanceUserInput.addActionListener(e -> {
+            try {
+                if (Integer.parseInt(reverseDistanceUserInput.getText()) < 0) {
+                    reverseDistanceUserInput.setText("0");
+                    this.reverseDistance = 0;
+                } else {
+                    this.reverseDistance = Integer.parseInt(reverseDistanceUserInput.getText());
+                }
+            } catch (NumberFormatException error) {
+                System.err.println("Error. Reverse distance error\n" + error.getMessage());
+            }
+        });
+
+        JPanel reversePanel = new JPanel(new BorderLayout());
+        reversePanel.setBackground(Theme.BACKGROUND_COLOR);
+        reversePanel.add(reverseDistanceText, BorderLayout.WEST);
+        reversePanel.add(reverseDistanceUserInput, BorderLayout.EAST);
 
         // East panel
         JPanel eastPanel = new JPanel(new BorderLayout());
@@ -203,14 +227,14 @@ public class MainPanel extends JPanel {
 
         JPanel southPanel = new JPanel(new BorderLayout());
         southPanel.add(specialMovementPannel, BorderLayout.NORTH);
+        southPanel.setBackground(Theme.BACKGROUND_COLOR);
 
         JPanel motorControlPanel = new JPanel(new BorderLayout());
-        southPanel.add(motorControlPanel, BorderLayout.SOUTH);
+        southPanel.add(motorControlPanel, BorderLayout.EAST);
+        southPanel.add(reversePanel, BorderLayout.WEST);
         motorControlPanel.add(motorSlider, BorderLayout.EAST);
         motorControlPanel.add(motorSpeedDisplay, BorderLayout.WEST);
         motorControlPanel.setBackground(Theme.BACKGROUND_COLOR);
-
-        
 
         // This panel
         setLayout(new BorderLayout());
@@ -239,11 +263,11 @@ public class MainPanel extends JPanel {
                 }
                 toggleButton.toggle();
             } catch (IOException | InterruptedException e) {
-                // TODO: Handle error
                 System.err.println("Toggle button error:\n" + e.getMessage());
             }
         });
         movementControlsPanel.add(toggleButton);
+        toggleButton.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS)); // todo;
     }
 
     private void addToggleButton(String label, SpecialMovementCommand specialMovementCommand) {
@@ -254,7 +278,7 @@ public class MainPanel extends JPanel {
                     robotController.stop();
                 } else {
                     switch (specialMovementCommand) {
-                        case REVERSE -> robotController.reverse();
+                        case REVERSE -> robotController.reverse(MS_PER_CM_SPEED * reverseDistance); // TODO: Add time 
                         case PARK_IN_BOX_FORWARD -> robotController.parkInBoxForward();
                         case SOLVE_MAZE -> robotController.solveMaze();
                         case LOST_ROBOT -> robotController.lostRobot();
@@ -263,11 +287,11 @@ public class MainPanel extends JPanel {
                 }
                 toggleButton.toggle();
             } catch (IOException | InterruptedException e) {
-                // TODO: Handle error
                 System.err.println("Toggle button error:\n" + e.getMessage());
             }
         });
         specialMovementPannel.add(toggleButton);
+        toggleButton.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
     }
     // TODO: Remove only at the very end. Might use later
     // private void addPushButton(String label, SpecialMovementCommand specialMovementCommand) {
