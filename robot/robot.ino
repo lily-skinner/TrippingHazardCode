@@ -69,6 +69,10 @@ int speedSharpSlow = 70;
 
 float speedScale = 1.0;
 
+bool spiralSearching = false;
+const int speedSpiral = 60;
+int spiralWidening = 10;
+
 int scaledSpeed(int base) {
     return (base * speedScale);
 }
@@ -407,6 +411,10 @@ void route(WiFiClient& c, const String& path, const String& q) {
     handleParkInBoxForward(c);
     return;
   }
+  if (path == "/spiralSearch") {
+    handleSpiralSearch(c);
+    return;
+  }
 }
 
 void handleForward(WiFiClient& client) {
@@ -636,6 +644,19 @@ void handleSetSpeed(WiFiClient& client, const String& q) {
   client.print(body);
 }
 
+void handleSpiralSearch(WiFiClient& client) {
+  spiralSearching = true;
+
+  const char body[] = "Spiral search executed";
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/plain\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: ");
+  client.print(sizeof(body) - 1);
+  client.print("\r\n\r\n");
+  client.print(body);
+}
+
 void loop() {
   readIRSensors();
 
@@ -671,6 +692,10 @@ void loop() {
 
   if (parkInBox) {
     parkInBoxForward();
+  }
+
+  if (spiralSearching) {
+    spiralSearch();
   }
 
   delay(5);  // Reduced from 50ms
@@ -797,6 +822,24 @@ void checkIfOnLine() {
   stopAllMotors();
   testForSharpTurn = false;
   followingLine = false;  // TODO: Trace back steps (now simply stops)
+}
+
+void spiralSearch() {
+  if (irLeftAnalog > irLineThreshold || irRightAnalog > irLineThreshold) {
+    spiralSearching = false;
+    int spiralWidening = 10;
+    stopAllMotors();
+    return;
+  }
+
+  setMotor(FL_PWM, FL_DIR, speedSpiral, false);
+  setMotor(BL_PWM, BL_DIR, speedSpiral, false);
+
+  setMotor(FR_PWM, FR_DIR, speedSpiral + spiralWidening, true);
+  setMotor(BR_PWM, BR_DIR, speedSpiral + spiralWidening, true);
+
+  // Gradually widen spiral
+  spiralWidening = min(spiralWidening + 1, 60);
 }
 
 int getDistance() {
