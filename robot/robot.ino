@@ -31,13 +31,14 @@ char beforeLastMotionCmd = stopped;
 const int stopThreshold = 30;                       // Threshold emergency stop distance (cm)
 bool emergencyStopTriggered = false;                // True if robot engaged emergency stop
 bool followingLine = false;                         // True if robot is following line
-const int irLineThreshold = 90;                     // Threshold value of analog IR output considered do detect line
+const int irLineThreshold = 60;                     // Threshold value of analog IR output considered do detect line
 unsigned long previousMillisGoingForward = 0;       // Time when robot last started going forward (used to run line test)
 const int onLineCheckFrequency = 500;               // How often should the line test be run
 unsigned long actionStartMillis = 0;                // Time when the current action has been started
 bool hasMoved = false;                              // True if the robot has moved since it started
 bool flagBoxDetected = false;                       // True if box has been detected (Used for parking in box)
-bool parkInBox = false;
+bool parkInBox = false;                             // I dont remember what this does :)
+bool deadEnd = false;                               // True if robot is solving a maze and activates dead end handling
 
 bool testForSharpTurn = false;
 bool reversing = false;
@@ -60,10 +61,10 @@ int irLeftAnalog = 0;
 int irRightAnalog = 0;
 
 // Speed configuration (adjustable)
-int speedForward = 85;
-int speedBackward = 85;
+int speedForward = 75;
+int speedBackward = 75;
 int speedTurns = 120;
-int speedRotate = 85;
+int speedRotate = 105;
 int speedSharpFast = 90;
 int speedSharpSlow = 70;
 
@@ -415,6 +416,10 @@ void route(WiFiClient& c, const String& path, const String& q) {
     handleSpiralSearch(c);
     return;
   }
+  if (path == "/solveMaze") {
+    handleSolveMaze(c);
+    return;
+  }
 }
 
 void handleForward(WiFiClient& client) {
@@ -422,6 +427,7 @@ void handleForward(WiFiClient& client) {
   testForSharpTurn = false;
   reversing = false;
   parkInBox = false;
+  deadEnd = false;
   moveForward();
   const char body[] = "Moving Forward";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -439,6 +445,7 @@ void handleBackwards(WiFiClient& client) {
   testForSharpTurn = false;
   reversing = false;
   parkInBox = false;
+  deadEnd = false;
   moveBackwards();
   const char body[] = "Moving Backwards";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -456,6 +463,7 @@ void handleRight(WiFiClient& client) {
   testForSharpTurn = false;
   reversing = false;
   parkInBox = false;
+  deadEnd = false;
   moveRight();
   const char body[] = "Moving Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -473,6 +481,7 @@ void handleLeft(WiFiClient& client) {
   testForSharpTurn = false;
   reversing = false;
   parkInBox = false;
+  deadEnd = false;
   moveLeft();
   const char body[] = "Moving Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -490,6 +499,7 @@ void handleRotateRight(WiFiClient& client) {
   testForSharpTurn = false;
   reversing = false;
   parkInBox = false;
+  deadEnd = false;
   rotateRight();
   const char body[] = "Rotating Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -507,6 +517,7 @@ void handleRotateLeft(WiFiClient& client) {
   testForSharpTurn = false;
   reversing = false;
   parkInBox = false;
+  deadEnd = false;
   rotateLeft();
   const char body[] = "Rotating Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -524,6 +535,7 @@ void handleStop(WiFiClient& client) {
   testForSharpTurn = false;
   reversing = false;
   parkInBox = false;
+  deadEnd = false;
   stopAllMotors();
   const char body[] = "Stopped";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -541,6 +553,7 @@ void handleFollowLine(WiFiClient& client) {
   testForSharpTurn = false;
   reversing = false;
   parkInBox = false;
+  deadEnd = false;
   const char body[] = "Following line";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
@@ -560,6 +573,7 @@ void handleReverse(WiFiClient& client, const String& q) {
   testForSharpTurn = false;
   reversing = true;
   parkInBox = false;
+  deadEnd = false;
   reverseStartMillis = millis();
   const char body[] = "Reversing";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -577,7 +591,25 @@ void handleParkInBoxForward(WiFiClient& client) {
   testForSharpTurn = false;
   reversing = false;
   parkInBox = true;
+  deadEnd = false;
   const char body[] = "Parked in Box Forward";
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/html\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: ");
+  client.print(sizeof(body) - 1);
+  client.print("\r\n\r\n");
+  client.print(body);
+  delay(1);
+}
+
+void handleSolveMaze(WiFiClient& client) {
+  followingLine = true;
+  testForSharpTurn = false;
+  reversing = false;
+  parkInBox = false;
+  deadEnd = true;
+  const char body[] = "Solving Maze";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -665,8 +697,13 @@ void loop() {
     previousUltrasonicMillis = millis();
     sonarDistance = getDistance();
 
+    // Dead end handling
+    if (lastMotionCmd == forward && sonarDistance > 0 && sonarDistance <= stopThreshold && deadEnd == true) {
+      deadEndHandler();
+    }
+
     // Emergency stop
-    if (lastMotionCmd == forward && sonarDistance > 0 && sonarDistance <= stopThreshold) {
+    if (lastMotionCmd == forward && sonarDistance > 0 && sonarDistance <= stopThreshold && deadEnd == false) {
       stopAllMotors();
       emergencyStopTriggered = true;
       followingLine = false;
@@ -727,9 +764,9 @@ void followLine() {
   if (irRightAnalog > irLineThreshold && irLeftAnalog > irLineThreshold) {      // Both IR sensors detect line -> intersection
     handleIntersection();
   } else if (irRightAnalog > irLineThreshold) {                                 // Only right IR sensor sees line -> robot is veering to the left, correct by going right
-    rotateRightSharp();
+    rotateRight();
   } else if (irLeftAnalog > irLineThreshold) {                                  // Only left IR sensor sees line -> robot is veering to the right, correct by going left
-    rotateLeftSharp();
+    rotateLeft();
   } else {                                                                      // Both IR sensors do NOT see the line -> line should be in the middle, continue going strait
     moveForward();
     if (lastMotionCmd == forward && (beforeLastMotionCmd == rightRotation || beforeLastMotionCmd == leftRotation)) {
@@ -753,8 +790,27 @@ void parkInBoxForward() {
   }
 }
 
+bool firstLine = 0;
+
+void deadEndHandler(){
+
+  stopAllMotors();
+  delay(200);
+
+    while (irLeftAnalog <= irLineThreshold) {
+      readIRSensors(); 
+      rotateRightSharp();
+      if (firstLine == 0) {
+        delay(2000);
+        firstLine = 1;
+      }
+    }
+
+    firstLine = 0;
+}
 // Sequence of actions to go right at an intersection
 void handleIntersection() {
+  delay(200);
   stopAllMotors();
   delay(500);       // Wait for the robot to stop
   readIRSensors();  // Use faster IR only
