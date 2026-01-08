@@ -70,8 +70,8 @@ int speedSharpSlow = 70;
 float speedScale = 1.0;
 
 bool spiralSearching = false;
-const int speedSpiral = 60;
-int spiralWidening = 10;
+const int speedSpiral = 85;
+int spiralWidening = 0;
 
 int scaledSpeed(int base) {
     return (base * speedScale);
@@ -827,19 +827,19 @@ void checkIfOnLine() {
 void spiralSearch() {
   if (irLeftAnalog > irLineThreshold || irRightAnalog > irLineThreshold) {
     spiralSearching = false;
-    int spiralWidening = 10;
+    spiralWidening = 0;
     stopAllMotors();
     return;
   }
 
   setMotor(FL_PWM, FL_DIR, speedSpiral, false);
   setMotor(BL_PWM, BL_DIR, speedSpiral, false);
-
-  setMotor(FR_PWM, FR_DIR, speedSpiral + spiralWidening, true);
-  setMotor(BR_PWM, BR_DIR, speedSpiral + spiralWidening, true);
+  setMotor(FR_PWM, FR_DIR, 2 * (speedSpiral / 3) + spiralWidening, true);
+  setMotor(BR_PWM, BR_DIR, 2 * (speedSpiral / 3) + spiralWidening, true);
 
   // Gradually widen spiral
-  spiralWidening = min(spiralWidening + 1, 60);
+  spiralWidening = min(spiralWidening + 1, speedSpiral / 4);
+  delay(100);
 }
 
 int getDistance() {
