@@ -10,11 +10,13 @@ public class MapHandler {
     private double robotAngle; // used for tracking what direction the robot is looking. The double represents radians
     private final Point mapSize;
     private final ArrayList<Point.Double> pointsList; // Unscaled version of the map.
+    private double motorSpeedModifier = 1;
     
     public void debugMap() {
         System.out.println();
         System.out.println("*** MAP DEBUG ***");
         System.out.println("radiansPerSecond: " + radiansPerSecond);
+        System.out.println("motorSpeedModifier: " + motorSpeedModifier);
         System.out.println("robotAngle: " + robotAngle);
         System.out.println("robotDegrees: " + Math.toDegrees(robotAngle));
         System.out.println("mapSize: (" + mapSize.x + ", " + mapSize.y + ")");
@@ -45,9 +47,9 @@ public class MapHandler {
     public void updateMap(ArrayList<MovementCommand> movementDirections, ArrayList<Double> movementTimes) {
         for (int i = 0; i < movementTimes.size(); i++) {
             if (movementDirections.get(i) == MovementCommand.ROTATE_LEFT) {
-                robotAngle -= movementTimes.get(i) * radiansPerSecond;
+                robotAngle -= movementTimes.get(i) * (radiansPerSecond * motorSpeedModifier);
             } else if (movementDirections.get(i) == MovementCommand.ROTATE_RIGHT) {
-                robotAngle += movementTimes.get(i) * radiansPerSecond;
+                robotAngle += movementTimes.get(i) * (radiansPerSecond * motorSpeedModifier);
             } else if (movementDirections.get(i) == MovementCommand.STOP) {
                 // Do nothing
             } else {
@@ -136,9 +138,9 @@ public class MapHandler {
     public double getRobotAngle(ArrayList<MovementCommand> movementDirections, ArrayList<Double> movementTimes) {
         double retVal = robotAngle;
         if (movementDirections.getLast() == MovementCommand.ROTATE_LEFT) {
-            retVal -= movementTimes.getLast() * radiansPerSecond;
+            retVal -= movementTimes.getLast() * (radiansPerSecond * motorSpeedModifier);
         } else if (movementDirections.getLast() == MovementCommand.ROTATE_RIGHT) {
-            retVal += movementTimes.getLast() * radiansPerSecond;
+            retVal += movementTimes.getLast() * (radiansPerSecond * motorSpeedModifier);
         }
         return retVal;
     }
@@ -149,5 +151,9 @@ public class MapHandler {
 
     public void setRadiansPerSecond(double radiansPerSecond) {
         this.radiansPerSecond = radiansPerSecond;
+    }
+
+    public void setMotorSpeedModifier(int motorSpeedModifier) {
+        this.motorSpeedModifier = motorSpeedModifier / 100.0;
     }
 }

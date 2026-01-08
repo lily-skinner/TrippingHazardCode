@@ -96,6 +96,16 @@ public class RobotController {
     }
 
     /**
+     * Enables maze solving
+     * @throws IOException
+     * @throws InterruptedException
+     * @throws HttpConnectTimeoutException Thrown when the communication times out
+     */
+    public void solveMaze() throws IOException, InterruptedException {
+        getResource(baseUrl + "solveMaze");
+    }
+
+    /**
      * Special maneuver reverse
      * @throws IOException
      * @throws InterruptedException
@@ -143,6 +153,36 @@ public class RobotController {
      */
     public void parkInBoxForward() throws IOException, InterruptedException {
         getResource(baseUrl + "parkInBoxForward");
+    }
+
+    /**
+     * Lost robot problem
+     * @throws IOException
+     * @throws InterruptedException
+     * @throws HttpConnectTimeoutException Thrown when the communication times out
+     */
+    public void lostRobot() throws IOException, InterruptedException {
+        getResource(baseUrl + "lostRobot");
+    }
+
+    /**
+     * Race track mode
+     * @throws IOException
+     * @throws InterruptedException
+     * @throws HttpConnectTimeoutException Thrown when the communication times out
+     */
+    public void raceMode() throws IOException, InterruptedException {
+        getResource(baseUrl + "raceMode");
+    }
+
+    /**
+     * Updates the motor speed
+     * @throws IOException
+     * @throws InterruptedException
+     * @throws HttpConnectTimeoutException Thrown when the communication times out
+     */
+    public void updateMotorSpeed(int newValue) throws IOException, InterruptedException {
+        getResource(baseUrl + "updateMotorSpeed?value=" + newValue);
     }
 
     /**

@@ -7,10 +7,12 @@ import data.model.Status;
 import ui.component.SimpleButton;
 import ui.component.StatusItem;
 import ui.component.ToggleButton;
+import ui.component.motorSliderChangeListener;
 import ui.logic.MapHandler;
 import ui.logic.ToggleNotifier;
 
 import javax.swing.*;
+import javax.swing.border.Border;
 import javax.swing.border.MatteBorder;
 import java.awt.*;
 import java.io.IOException;
@@ -23,7 +25,7 @@ public class MainPanel extends JPanel {
     private final RobotController robotController;
     private final MapHandler mapHandler;
     private final JPanel movementControlsPanel = new JPanel(new GridLayout(2, 3));
-    private final JPanel specialMovementPannel = new JPanel(new GridLayout(2,3));
+    private final JPanel specialMovementPannel = new JPanel(new GridLayout(1,5));
     private final JPanel mapPanel = new JPanel();
 
     private final ArrayList<MovementCommand> directionList = new ArrayList<>();
@@ -43,7 +45,7 @@ public class MainPanel extends JPanel {
         // Line following toggle
         ToggleButton lineFollowingToggle = new ToggleButton("Follow line", toggleNotifier);
         lineFollowingToggle.setPreferredSize(new Dimension(300, 100));
-        lineFollowingToggle.setFont(this.getFont().deriveFont(14f));
+        // lineFollowingToggle.setFont(this.getFont().deriveFont(14f));
         lineFollowingToggle.addActionListener(_ -> {
             try {
                 if (lineFollowingToggle.isToggled()) {
@@ -54,7 +56,7 @@ public class MainPanel extends JPanel {
                 lineFollowingToggle.toggle();
             } catch (IOException | InterruptedException e) {
                 // TODO: Handle error
-                System.err.println(e.getMessage());
+                System.err.println("Line following button error:\n" + e.getMessage());
             }
         });
 
@@ -67,12 +69,11 @@ public class MainPanel extends JPanel {
         addToggleButton("→", MovementCommand.RIGHT);
 
         // Special movement pannel
-        addPushButton("Reverse", SpecialMovementCommand.REVERSE);
-        addPushButton("Reverse Corner", SpecialMovementCommand.REVERSE_CORNER);
-        addPushButton("Three Point Turn", SpecialMovementCommand.THREE_POINT_TURN);
-        addPushButton("U-Turn", SpecialMovementCommand.U_TURN);
-        addPushButton("Park In Box", SpecialMovementCommand.PARK_IN_BOX_FORWARD);
-        addPushButton("Emergency Stop", SpecialMovementCommand.EMERGENCY_STOP);
+        addToggleButton("Maze Solving", SpecialMovementCommand.SOLVE_MAZE);
+        addToggleButton("Reverse Straight", SpecialMovementCommand.REVERSE);
+        addToggleButton("Park In Box", SpecialMovementCommand.PARK_IN_BOX_FORWARD);
+        addToggleButton("Lost Robot", SpecialMovementCommand.LOST_ROBOT);
+        addToggleButton("Race Mode", SpecialMovementCommand.RACE_MODE);
 
         // Controls panel
         JPanel controlsPanel = new JPanel(new BorderLayout());
@@ -142,12 +143,74 @@ public class MainPanel extends JPanel {
         linePanel.setBackground(Theme.BACKGROUND_LIGHT_VARIANT_COLOR);
         mapPanel.add(linePanel);
 
+        // Motor speed slider
+        JTextField motorSpeedPercentage = new JTextField(3);
+        final int maximumMotorSpeed = 300;
+        final int defaultMotorSpeed = 100;
+        JSlider motorSlider = new JSlider(0, maximumMotorSpeed, defaultMotorSpeed);
+        motorSlider.setMajorTickSpacing(100);
+        motorSlider.setMinorTickSpacing(10);
+        motorSlider.setPaintTicks(true);
+
+        motorSlider.addChangeListener(event -> {
+            JSlider slider = (JSlider) event.getSource();
+            // if (!slider.getValueIsAdjusting()) { // slider stopped adjusting
+                try {
+                    if (!slider.getValueIsAdjusting()) {
+                        robotController.updateMotorSpeed(slider.getValue());
+                        mapHandler.setMotorSpeedModifier(slider.getValue());
+                    }
+                    motorSpeedPercentage.setText(String.valueOf(motorSlider.getValue()));
+                } catch (IOException | InterruptedException e) {
+                    System.err.println("Motor Slider Error:\n" + e.getMessage());
+                }
+            // }
+        });
+
+        motorSpeedPercentage.addActionListener(e -> {
+            try {
+                motorSlider.setValue(Math.max(0, Math.min(300, Integer.parseInt(motorSpeedPercentage.getText()))));
+                motorSpeedPercentage.setText(String.valueOf(Math.max(0, Math.min(300, Integer.parseInt(motorSpeedPercentage.getText())))));
+            } catch (NumberFormatException error) {
+                System.err.println("Motor speed display error:\n" + error.getMessage());
+            }
+        });
+
+        // Motor speed text
+        JPanel motorSpeedDisplay = new JPanel(new BorderLayout());
+        JLabel text = new JLabel("Motor speed:");
+        JLabel percentage = new JLabel("%");
+        motorSpeedPercentage.setText("100");
+        motorSpeedDisplay.add(text, BorderLayout.WEST);
+        motorSpeedDisplay.add(motorSpeedPercentage, BorderLayout.CENTER);
+        motorSpeedDisplay.add(percentage, BorderLayout.EAST);
+
+        motorSlider.setBackground(Theme.BACKGROUND_COLOR);
+        motorSpeedDisplay.setBackground(Theme.BACKGROUND_COLOR);
+        motorSpeedPercentage.setBackground(Theme.BACKGROUND_LIGHT_VARIANT_COLOR);
+        motorSpeedPercentage.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
+        text.setBackground(Theme.BACKGROUND_COLOR);
+        percentage.setBackground(Theme.BACKGROUND_COLOR);
+
+        motorSpeedDisplay.setForeground(Theme.TEXT_COLOR);
+        motorSpeedPercentage.setForeground(Theme.TEXT_COLOR);
+        text.setForeground(Theme.TEXT_COLOR);
+        percentage.setForeground(Theme.TEXT_COLOR);
+
         // East panel
         JPanel eastPanel = new JPanel(new BorderLayout());
         eastPanel.add(mapPanel, BorderLayout.CENTER);
 
         JPanel southPanel = new JPanel(new BorderLayout());
-        southPanel.add(specialMovementPannel);
+        southPanel.add(specialMovementPannel, BorderLayout.NORTH);
+
+        JPanel motorControlPanel = new JPanel(new BorderLayout());
+        southPanel.add(motorControlPanel, BorderLayout.SOUTH);
+        motorControlPanel.add(motorSlider, BorderLayout.EAST);
+        motorControlPanel.add(motorSpeedDisplay, BorderLayout.WEST);
+        motorControlPanel.setBackground(Theme.BACKGROUND_COLOR);
+
+        
 
         // This panel
         setLayout(new BorderLayout());
@@ -156,7 +219,8 @@ public class MainPanel extends JPanel {
         add(westPanel, BorderLayout.WEST);
         add(southPanel, BorderLayout.SOUTH);
     }
-
+    
+    
     private void addToggleButton(String label, MovementCommand movementCommand) {
         ToggleButton toggleButton = new ToggleButton(label, toggleNotifier);
         toggleButton.addActionListener(_ -> {
@@ -176,30 +240,54 @@ public class MainPanel extends JPanel {
                 toggleButton.toggle();
             } catch (IOException | InterruptedException e) {
                 // TODO: Handle error
-                System.err.println(e.getMessage());
+                System.err.println("Toggle button error:\n" + e.getMessage());
             }
         });
         movementControlsPanel.add(toggleButton);
     }
 
-    private void addPushButton(String label, SpecialMovementCommand specialMovementCommand) {
-        SimpleButton simpleButton = new SimpleButton(label);
-        simpleButton.addActionListener(_ -> {
+    private void addToggleButton(String label, SpecialMovementCommand specialMovementCommand) {
+        ToggleButton toggleButton = new ToggleButton(label, toggleNotifier);
+        toggleButton.addActionListener(_ -> {
             try {
-                switch (specialMovementCommand) {
-                    case REVERSE -> robotController.reverse();
-                    case REVERSE_CORNER -> robotController.reverseCorner();
-                    case THREE_POINT_TURN -> robotController.threePointTurn();
-                    case U_TURN -> robotController.uTurn();
-                    case PARK_IN_BOX_FORWARD -> robotController.parkInBoxForward();
-                    case EMERGENCY_STOP -> robotController.stop();
+                if (toggleButton.isToggled()) {
+                    robotController.stop();
+                } else {
+                    switch (specialMovementCommand) {
+                        case REVERSE -> robotController.reverse();
+                        case PARK_IN_BOX_FORWARD -> robotController.parkInBoxForward();
+                        case SOLVE_MAZE -> robotController.solveMaze();
+                        case LOST_ROBOT -> robotController.lostRobot();
+                        case RACE_MODE -> robotController.raceMode();
+                    }
                 }
+                toggleButton.toggle();
             } catch (IOException | InterruptedException e) {
-                System.err.println(e.getMessage());
+                // TODO: Handle error
+                System.err.println("Toggle button error:\n" + e.getMessage());
             }
         });
-        specialMovementPannel.add(simpleButton);
+        specialMovementPannel.add(toggleButton);
     }
+    // TODO: Remove only at the very end. Might use later
+    // private void addPushButton(String label, SpecialMovementCommand specialMovementCommand) {
+    //     SimpleButton simpleButton = new SimpleButton(label);
+    //     simpleButton.addActionListener(_ -> {
+    //         try {
+    //             switch (specialMovementCommand) {
+    //                 case REVERSE -> robotController.reverse();
+    //                 case REVERSE_CORNER -> robotController.reverseCorner();
+    //                 case THREE_POINT_TURN -> robotController.threePointTurn();
+    //                 case U_TURN -> robotController.uTurn();
+    //                 case PARK_IN_BOX_FORWARD -> robotController.parkInBoxForward();
+    //                 case EMERGENCY_STOP -> robotController.stop();
+    //             }
+    //         } catch (IOException | InterruptedException e) {
+    //             System.err.println("Push button error:\n" + e.getMessage());
+    //         }
+    //     });
+    //     specialMovementPannel.add(simpleButton);
+    // }
 
     /**
      * Update the stats in the UI with new values
