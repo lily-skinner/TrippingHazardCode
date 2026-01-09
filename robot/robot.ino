@@ -55,8 +55,8 @@ String cmdSequence[N];                              // Holds the actions that ha
 
 // Sensor reading placeholders
 int sonarDistance = 0;
-int irRightAnalog[2]  = {0,0};
-int irLeftAnalog[2]  = {0,0};
+int irRightAnalog[3]  = {0,0,0};
+int irLeftAnalog[3]  = {0,0,0};
 
 // Speed configuration (adjustable)
 int speedForward = 75;
@@ -76,7 +76,7 @@ int scaledSpeed(int base) {
     return (base * speedScale);
 }
 
-const char ssid[] = "FeatherAP";                    // WiFi network name (SSID)
+const char ssid[] = "trippingHazard";               // WiFi network name (SSID)
 const char pass[] = "psEJdNzZ";                     // WiFI network password (>= 8 chars for WPA2)
 WiFiServer server(80);
 
@@ -624,8 +624,8 @@ void handleStatus(WiFiClient& client) {
   String json;
 
   doc["sonarDistance"] = getDistance();
-  doc["irRightAnalog"] = irRightAnalog[1];
-  doc["irLeftAnalog"] = irLeftAnalog[1];
+  doc["irRightAnalog"] = irRightAnalog[2];
+  doc["irLeftAnalog"] = irLeftAnalog[2];
 
   JsonArray cmdTimesJson = doc["cmdTimes"].to<JsonArray>();
   JsonArray cmdSequenceJson  = doc["cmdSequence"].to<JsonArray>();
@@ -696,7 +696,7 @@ void loop() {
     sonarDistance = getDistance();
 
     // Dead end handling
-    if (lastMotionCmd == forward && sonarDistance > 0 && sonarDistance <= stopThreshold && deadEnd == true) {
+    if (lastMotionCmd == forward && sonarDistance > 0 && sonarDistance <= 10 && deadEnd == true) {
       deadEndHandler();
     }
 
@@ -716,10 +716,6 @@ void loop() {
 
   if (followingLine) {
     followLine();
-    Serial.print("irLeftAnalog=");
-    Serial.print(irLeftAnalog[2]);
-    Serial.print(", irRightAnalog=");
-    Serial.println(irRightAnalog[2]);
   }
 
   if (reversing && millis() - reverseStartMillis < reverseTimeout) {
@@ -795,13 +791,12 @@ void parkInBoxForward() {
 bool firstLine = 0;
 
 void deadEndHandler(){
-
   stopAllMotors();
   delay(200);
 
     while (isLeftIrBelowThreshold()) {
       readIRSensors(); 
-      rotateRightSharp();
+      rotateRight();
       if (firstLine == 0) {
         delay(2000);
         firstLine = 1;
@@ -810,28 +805,36 @@ void deadEndHandler(){
 
     firstLine = 0;
 }
+
 // Sequence of actions to go right at an intersection
 void handleIntersection() {
-  delay(200);
+  Serial.println("Handle intersection");
+  // delay(200);
   stopAllMotors();
   delay(500);       // Wait for the robot to stop
   readIRSensors();  // Use faster IR only
   // Right IR sensor sees line -> continue going along the line the right sensor sees
   if (isRightIrAboveThreshold()) {
+    Serial.println("Right above threshold");
     // Rotate with centre of rotation at the front until either sensor stops seeing the line
     // By making sure the left IR sensor also does not see the line, the robot can handle branching intersection such as /-
     while(isRightIrAboveThreshold() || isLeftIrAboveThreshold()) {
+      Serial.println("Enter loop");
       readIRSensors();  // Use faster IR only
       rotateRightSharp();
     }
+    Serial.println("After loop");
     // Line is between the sensors, continue following line
   } else {
+    Serial.println("Right below threshold");
     // Right IR sensor does not see line -> assume T-section that the robot has driven over
     // Move the robot slightly forward and then rotate it to the right until it sees the line again
     while(isRightIrBelowThreshold()) {
+      Serial.println("Enter loop");
       readIRSensors();  // Use faster IR only
       rotateRight();
     }
+    Serial.println("After loop");
     // Robot has found the line, continue along it
   }
   moveForward();
@@ -846,7 +849,7 @@ void checkIfOnLine() {
   if (beforeLastMotionCmd == rightRotation) {
     Serial.print("beforeLastMotionCmd=");
     Serial.println("rightRotation");
-    while (isRightIrBelowThreshold() && millis() - previousMillis < 1500) {
+    while (isRightIrBelowThreshold() && millis() - previousMillis < 1200) {
       Serial.println("Enter loop 1");
       readIRSensors();
       moveBackwards();
@@ -871,13 +874,12 @@ void checkIfOnLine() {
         rotateRight();
       }
       Serial.println("After loop 2");
-      delay(50);
       stopAllMotors();
       delay(500);
       testForSharpTurn = false;
       return;
     }
-    while (isLeftIrBelowThreshold() && millis() - previousMillis < 1500) {
+    while (isLeftIrBelowThreshold() && millis() - previousMillis < 1200) {
       Serial.println("Enter loop 3");
       readIRSensors();
       moveBackwards();
@@ -923,27 +925,31 @@ int getDistance() {
 // Just read the two analog IR sensors
 void readIRSensors() {
   irLeftAnalog[0] = irLeftAnalog[1];
-  irLeftAnalog[1] = analogRead(PIN_IR_LEFT_ANALOG);
+  irLeftAnalog[1] = irLeftAnalog[2];
+  irLeftAnalog[2] = analogRead(PIN_IR_LEFT_ANALOG);
 
   irRightAnalog[0] = irRightAnalog[1];
-  irRightAnalog[1] = analogRead(PIN_IR_RIGHT_ANALOG);
+  irRightAnalog[1] = irRightAnalog[2];
+  irRightAnalog[2] = analogRead(PIN_IR_RIGHT_ANALOG);
 }
 
 boolean isLeftIrAboveThreshold() {
-  for (int i=0; i < 2; i++) {
+  for (int i=0; i < 3; i++) {
     if (irLeftAnalog[i] <= irLineThreshold) {
       return false;
     }
   }
+  Serial.println("Left ir above threshold");
   return true;
 }
 
 boolean isRightIrAboveThreshold() {
-  for (int i=0; i < 2; i++) {
+  for (int i=0; i < 3; i++) {
     if (irRightAnalog[i] <= irLineThreshold) {
       return false;
     }
   }
+  Serial.println("Right ir above threshold");
   return true;
 }
 

@@ -74,7 +74,7 @@ public class MainPanel extends JPanel {
         addToggleButton("↓", MovementCommand.BACKWARDS);
         addToggleButton("→", MovementCommand.RIGHT);
 
-        // Special movement pannel
+        // Special movement panel
         addToggleButton("Maze Solving", SpecialMovementCommand.SOLVE_MAZE);
         addToggleButton("Reverse Straight", SpecialMovementCommand.REVERSE);
         addToggleButton("Park In Box", SpecialMovementCommand.PARK_IN_BOX_FORWARD);
