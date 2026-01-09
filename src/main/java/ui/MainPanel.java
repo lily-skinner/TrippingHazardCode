@@ -40,9 +40,10 @@ public class MainPanel extends JPanel {
     private int reverseDistance = 10;
     private int motorSpeed = 100;
 
-    private final StatusItem rightIr = new StatusItem("Right IR Sensor", "ERROR: Missing Value");  
-    private final StatusItem leftIr = new StatusItem("Left IR Sensor", "ERROR: Missing Value");
-    private final StatusItem sonarDistance = new StatusItem("Sonar distance", "ERROR: Missing Value");
+    // fine ill change it to your stupid _
+    private final StatusItem rightIr = new StatusItem("Right IR Sensor", "_");  
+    private final StatusItem leftIr = new StatusItem("Left IR Sensor", "_");
+    private final StatusItem sonarDistance = new StatusItem("Sonar distance", "_");
 
     public MainPanel(ToggleNotifier toggleNotifier, RobotController robotController) {
         this.toggleNotifier = toggleNotifier;
@@ -120,8 +121,10 @@ public class MainPanel extends JPanel {
         sensorDisplayPanel.add(rightIRSensorDisplay, BorderLayout.EAST);
         statusPanel.add(sensorDisplayPanel, BorderLayout.SOUTH);
         sensorDisplayPanel.setBackground(Theme.BACKGROUND_COLOR);
-        leftIRSensorDisplay.setBackground(new Color(255, 0, 255));
-        rightIRSensorDisplay.setBackground(new Color(255, 0, 255));
+        // leftIRSensorDisplay.setBackground(Theme.BACKGROUND_COLOR);
+        // rightIRSensorDisplay.setBackground(Theme.BACKGROUND_COLOR);
+        leftIRSensorDisplay.setBackground(Theme.BACKGROUND_LIGHT_VARIANT_COLOR);
+        rightIRSensorDisplay.setBackground(Theme.BACKGROUND_LIGHT_VARIANT_COLOR);
         leftIRSensorDisplay.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
         rightIRSensorDisplay.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
         leftIRSensorDisplay.setPreferredSize(new Dimension(148, 148));
@@ -344,8 +347,8 @@ public class MainPanel extends JPanel {
         leftIr.updateValue(String.valueOf(status.irLeftAnalog()));
         sonarDistance.updateValue(String.valueOf(status.sonarDistance()));
         // glorious leader would never remove my code:
-        int leftRGBValue = (int) (status.irLeftAnalog() * (255.0/1000.0));
-        int rightRGBValue = (int) (status.irRightAnalog() * (255.0/1000.0));
+        int leftRGBValue = 255 - status.irLeftAnalog();
+        int rightRGBValue = 255 - status.irRightAnalog();
         leftIRSensorDisplay.setBackground(new Color(leftRGBValue, leftRGBValue, leftRGBValue));
         rightIRSensorDisplay.setBackground(new Color(rightRGBValue, rightRGBValue, rightRGBValue));
     }
