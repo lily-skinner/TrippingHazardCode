@@ -16,8 +16,13 @@ import java.util.ArrayList;
 import java.util.Random;
 
 public class MainPanel extends JPanel {
-
-    private final int MS_PER_CM_SPEED = 2;
+    /*
+     * Seconds to drive 88 cm
+     * 5.57 4.95 5.14 5.16 4.83
+     * 5.13 seconds on avarage to go 88 cm
+     * 58.295454545 ms / cm average
+     */
+    private final int MS_PER_CM_SPEED = 58;
 
     private final ToggleNotifier toggleNotifier;
     private final RobotController robotController;
@@ -87,7 +92,6 @@ public class MainPanel extends JPanel {
         title.setForeground(Theme.TEXT_COLOR);
         titlePanel.setBackground(Theme.BACKGROUND_COLOR);
         titlePanel.add(title);
-        titlePanel.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
         titlePanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, titlePanel.getPreferredSize().height));
 
         // Status panel
@@ -98,7 +102,6 @@ public class MainPanel extends JPanel {
         rightIr.setMaximumSize(new Dimension(Integer.MAX_VALUE, rightIr.getPreferredSize().height));
         leftIr.setMaximumSize(new Dimension(Integer.MAX_VALUE, leftIr.getPreferredSize().height));
         sonarDistance.setMaximumSize(new Dimension(Integer.MAX_VALUE, sonarDistance.getPreferredSize().height));
-        sonarDistance.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
         statusPanel.add(titlePanel);
         statusPanel.add(rightIr);
         statusPanel.add(leftIr);
@@ -148,13 +151,6 @@ public class MainPanel extends JPanel {
                             (int) scaledMapPoints[i+1].getY() + getHeight()/2
                         );
                     }
-                    // draw arrow at the end, representing the direction of the robot
-                    // g.drawLine(
-                    //     scaledMapPoints[scaledMapPoints.length - 1].getX(),
-                    //     scaledMapPoints[scaledMapPoints.length - 1].getY(),
-                    //     scaledMapPoints[scaledMapPoints.length - 1].getX(),
-                    //     scaledMapPoints[scaledMapPoints.length - 1].getX()
-                    // );
                 }
             }
         };
@@ -303,7 +299,7 @@ public class MainPanel extends JPanel {
                     robotController.stop();
                 } else {
                     switch (specialMovementCommand) {
-                        case REVERSE -> robotController.reverse(MS_PER_CM_SPEED * reverseDistance * motorSpeed);
+                        case REVERSE -> robotController.reverse((int) (MS_PER_CM_SPEED * reverseDistance / (motorSpeed / 100.0)));
                         case PARK_IN_BOX_FORWARD -> robotController.parkInBoxForward();
                         case SOLVE_MAZE -> robotController.solveMaze();
                         case LOST_ROBOT -> robotController.lostRobot();

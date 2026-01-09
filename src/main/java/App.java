@@ -11,6 +11,8 @@ import java.util.TimerTask;
 
 public class App {
 
+    private static final int statusPerSecond = 10;
+
     private static final ToggleNotifier toggleNotifier = new ToggleNotifier();
     private static final RobotController robotController = new RobotController();
     private static final MainPanel mainPanel = new MainPanel(toggleNotifier, robotController);
@@ -25,18 +27,17 @@ public class App {
                     mainPanel.updateStats(status);
                     mainPanel.updateMap(status);
                 } catch (IOException | InterruptedException e) {
-                    // TODO: Show a warning in the GUI
                     System.err.println(e.getMessage());
                 }
             }
         };
         Timer timer = new Timer();
-        timer.schedule(timerTask, 0, 200);
+        timer.schedule(timerTask, 0, 1000 / statusPerSecond);
 
         SwingUtilities.invokeLater(() -> {
-            JFrame mainFrame = new JFrame("Tripping Hazard");
+            JFrame mainFrame = new JFrame("Tripping Hazard Control Panel");
             mainFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            mainFrame.setMinimumSize(new Dimension(875, 600));
+            mainFrame.setMinimumSize(new Dimension(875, 725));
             mainFrame.add(mainPanel);
             mainFrame.pack();
             mainFrame.setVisible(true);
