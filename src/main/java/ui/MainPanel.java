@@ -347,8 +347,8 @@ public class MainPanel extends JPanel {
         leftIr.updateValue(String.valueOf(status.irLeftAnalog()));
         sonarDistance.updateValue(String.valueOf(status.sonarDistance()));
         // glorious leader would never remove my code:
-        int leftRGBValue = 255 - status.irLeftAnalog();
-        int rightRGBValue = 255 - status.irRightAnalog();
+        int leftRGBValue = Math.max(255, Math.min(0, 255-status.irLeftAnalog()));
+        int rightRGBValue = Math.max(255, Math.min(0, 255-status.irLeftAnalog()));
         leftIRSensorDisplay.setBackground(new Color(leftRGBValue, leftRGBValue, leftRGBValue));
         rightIRSensorDisplay.setBackground(new Color(rightRGBValue, rightRGBValue, rightRGBValue));
     }
