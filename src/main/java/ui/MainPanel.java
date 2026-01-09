@@ -25,12 +25,15 @@ public class MainPanel extends JPanel {
     private final JPanel movementControlsPanel = new JPanel(new GridLayout(2, 3));
     private final JPanel specialMovementPannel = new JPanel(new GridLayout(1,5));
     private final JPanel mapPanel = new JPanel();
+    private JPanel leftIRSensorDisplay;
+    private JPanel rightIRSensorDisplay;
+    
 
     private final ArrayList<MovementCommand> directionList = new ArrayList<>();
     private final ArrayList<Double> movementTimesList = new ArrayList<>();
     private Point[] scaledMapPoints = new Point[0];
-    private final double tuningValue = .01;
-    private int reverseDistance = 100;
+    private int reverseDistance = 10;
+    private int motorSpeed = 100;
 
     private final StatusItem rightIr = new StatusItem("Right IR Sensor", "ERROR: Missing Value");  
     private final StatusItem leftIr = new StatusItem("Left IR Sensor", "ERROR: Missing Value");
@@ -53,7 +56,7 @@ public class MainPanel extends JPanel {
                 }
                 lineFollowingToggle.toggle();
             } catch (IOException | InterruptedException e) {
-                System.err.println("Line following button error:\n" + e.getMessage());
+                System.err.println("ERROR: Line following button error: " + e.getMessage());
             }
         });
 
@@ -101,6 +104,26 @@ public class MainPanel extends JPanel {
         statusPanel.add(leftIr);
         statusPanel.add(sonarDistance);
 
+        // Intuitive sensor displays
+        /*
+         * Please don't remove this glorious leader. This code is interesting and takes up empty space. 
+         * But if you hate me and remove this code (which you would never do), 
+         * also remove the updating code in the update sensors method (or just comment it out because this code is beautiful)
+         */
+        JPanel sensorDisplayPanel = new JPanel(new BorderLayout());
+        leftIRSensorDisplay = new JPanel();
+        rightIRSensorDisplay = new JPanel();
+        sensorDisplayPanel.add(leftIRSensorDisplay, BorderLayout.WEST);
+        sensorDisplayPanel.add(rightIRSensorDisplay, BorderLayout.EAST);
+        statusPanel.add(sensorDisplayPanel, BorderLayout.SOUTH);
+        sensorDisplayPanel.setBackground(Theme.BACKGROUND_COLOR);
+        leftIRSensorDisplay.setBackground(new Color(255, 0, 255));
+        rightIRSensorDisplay.setBackground(new Color(255, 0, 255));
+        leftIRSensorDisplay.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
+        rightIRSensorDisplay.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
+        leftIRSensorDisplay.setPreferredSize(new Dimension(148, 148));
+        rightIRSensorDisplay.setPreferredSize(new Dimension(148, 148));
+        
         // West panel
         JPanel westPanel = new JPanel(new BorderLayout());
         westPanel.add(statusPanel, BorderLayout.CENTER);
@@ -157,8 +180,9 @@ public class MainPanel extends JPanel {
                     mapHandler.setMotorSpeedModifier(slider.getValue());
                 }
                 motorSpeedPercentage.setText(String.valueOf(motorSlider.getValue()));
+                this.motorSpeed = motorSlider.getValue();
             } catch (IOException | InterruptedException e) {
-                System.err.println("Motor Slider Error:\n" + e.getMessage());
+                System.err.println("ERROR: Motor slider error: " + e.getMessage());
             }
         });
 
@@ -166,8 +190,9 @@ public class MainPanel extends JPanel {
             try {
                 motorSlider.setValue(Math.max(0, Math.min(300, Integer.parseInt(motorSpeedPercentage.getText()))));
                 motorSpeedPercentage.setText(String.valueOf(Math.max(0, Math.min(300, Integer.parseInt(motorSpeedPercentage.getText())))));
+                this.motorSpeed = motorSlider.getValue();
             } catch (NumberFormatException error) {
-                System.err.println("Motor speed display error:\n" + error.getMessage());
+                System.err.println("ERROR: Motor speed display error: " + error.getMessage());
             }
         });
 
@@ -212,7 +237,7 @@ public class MainPanel extends JPanel {
                     this.reverseDistance = Integer.parseInt(reverseDistanceUserInput.getText());
                 }
             } catch (NumberFormatException error) {
-                System.err.println("Error. Reverse distance error\n" + error.getMessage());
+                System.err.println("ERROR: Reverse distance input error: " + error.getMessage());
             }
         });
 
@@ -263,11 +288,11 @@ public class MainPanel extends JPanel {
                 }
                 toggleButton.toggle();
             } catch (IOException | InterruptedException e) {
-                System.err.println("Toggle button error:\n" + e.getMessage());
+                System.err.println("ERROR: Toggle button (movementCommand) error: " + e.getMessage());
             }
         });
         movementControlsPanel.add(toggleButton);
-        toggleButton.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS)); // todo;
+        toggleButton.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
     }
 
     private void addToggleButton(String label, SpecialMovementCommand specialMovementCommand) {
@@ -278,7 +303,7 @@ public class MainPanel extends JPanel {
                     robotController.stop();
                 } else {
                     switch (specialMovementCommand) {
-                        case REVERSE -> robotController.reverse(MS_PER_CM_SPEED * reverseDistance); // TODO: Add time 
+                        case REVERSE -> robotController.reverse(MS_PER_CM_SPEED * reverseDistance * motorSpeed);
                         case PARK_IN_BOX_FORWARD -> robotController.parkInBoxForward();
                         case SOLVE_MAZE -> robotController.solveMaze();
                         case LOST_ROBOT -> robotController.lostRobot();
@@ -287,7 +312,7 @@ public class MainPanel extends JPanel {
                 }
                 toggleButton.toggle();
             } catch (IOException | InterruptedException e) {
-                System.err.println("Toggle button error:\n" + e.getMessage());
+                System.err.println("ERROR: Toggle button (specialMovementCommand) error: " + e.getMessage());
             }
         });
         specialMovementPannel.add(toggleButton);
@@ -321,6 +346,11 @@ public class MainPanel extends JPanel {
         rightIr.updateValue(String.valueOf(status.irRightAnalog()));
         leftIr.updateValue(String.valueOf(status.irLeftAnalog()));
         sonarDistance.updateValue(String.valueOf(status.sonarDistance()));
+        // glorious leader would never remove my code:
+        int leftRGBValue = (int) (status.irLeftAnalog() * (255.0/1000.0));
+        int rightRGBValue = (int) (status.irRightAnalog() * (255.0/1000.0));
+        leftIRSensorDisplay.setBackground(new Color(leftRGBValue, leftRGBValue, leftRGBValue));
+        rightIRSensorDisplay.setBackground(new Color(rightRGBValue, rightRGBValue, rightRGBValue));
     }
 
     /**
