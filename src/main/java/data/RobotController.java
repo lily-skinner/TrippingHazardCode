@@ -112,7 +112,7 @@ public class RobotController {
      * @throws HttpConnectTimeoutException Thrown when the communication times out
      */
     public void reverse(int reverseTime) throws IOException, InterruptedException {
-        getResource(baseUrl + "reverse?time=" + reverseTime);
+        getResource(baseUrl + "reverse?value=" + reverseTime);
     }
 
     /**
