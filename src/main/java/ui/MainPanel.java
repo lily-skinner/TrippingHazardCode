@@ -157,7 +157,8 @@ public class MainPanel extends JPanel {
         linePanel.setPreferredSize(new Dimension(550, 550));
         linePanel.setMinimumSize(new Dimension(550, 550));
         linePanel.setBackground(Theme.BACKGROUND_LIGHT_VARIANT_COLOR);
-        mapPanel.add(linePanel);
+        mapPanel.add(linePanel, BorderLayout.CENTER);
+
 
         // Motor speed slider
         JTextField motorSpeedPercentage = new JTextField(3);
