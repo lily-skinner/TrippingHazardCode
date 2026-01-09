@@ -22,7 +22,7 @@ public class MainPanel extends JPanel {
      * 5.13 seconds on avarage to go 88 cm
      * 58.295454545 ms / cm average
      */
-    private final int MS_PER_CM_SPEED = 58;
+    private final double MS_PER_CM_SPEED = 58.295454545;
 
     private final ToggleNotifier toggleNotifier;
     private final RobotController robotController;
@@ -39,6 +39,8 @@ public class MainPanel extends JPanel {
     private Point[] scaledMapPoints = new Point[0];
     private int reverseDistance = 10;
     private int motorSpeed = 100;
+    private JTextField motorSpeedPercentage;
+    private JSlider motorSlider;
 
     // fine ill change it to your stupid _
     private final StatusItem rightIr = new StatusItem("Right IR Sensor", "_");  
@@ -121,8 +123,6 @@ public class MainPanel extends JPanel {
         sensorDisplayPanel.add(rightIRSensorDisplay, BorderLayout.EAST);
         statusPanel.add(sensorDisplayPanel, BorderLayout.SOUTH);
         sensorDisplayPanel.setBackground(Theme.BACKGROUND_COLOR);
-        // leftIRSensorDisplay.setBackground(Theme.BACKGROUND_COLOR);
-        // rightIRSensorDisplay.setBackground(Theme.BACKGROUND_COLOR);
         leftIRSensorDisplay.setBackground(Theme.BACKGROUND_LIGHT_VARIANT_COLOR);
         rightIRSensorDisplay.setBackground(Theme.BACKGROUND_LIGHT_VARIANT_COLOR);
         leftIRSensorDisplay.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
@@ -164,10 +164,10 @@ public class MainPanel extends JPanel {
 
 
         // Motor speed slider
-        JTextField motorSpeedPercentage = new JTextField(3);
+        motorSpeedPercentage = new JTextField(3);
         final int maximumMotorSpeed = 300;
         final int defaultMotorSpeed = 100;
-        JSlider motorSlider = new JSlider(0, maximumMotorSpeed, defaultMotorSpeed);
+        motorSlider = new JSlider(0, maximumMotorSpeed, defaultMotorSpeed);
         motorSlider.setMajorTickSpacing(100);
         motorSlider.setMinorTickSpacing(10);
         motorSlider.setPaintTicks(true);
@@ -303,7 +303,12 @@ public class MainPanel extends JPanel {
                     robotController.stop();
                 } else {
                     switch (specialMovementCommand) {
-                        case REVERSE -> robotController.reverse((int) (MS_PER_CM_SPEED * reverseDistance / (motorSpeed / 100.0)));
+                        case REVERSE -> {
+                            motorSpeedPercentage.setText("100");
+                            motorSlider.setValue(100);
+                            robotController.updateMotorSpeed(100);
+                            robotController.reverse((int) (MS_PER_CM_SPEED * reverseDistance));
+                        }
                         case PARK_IN_BOX_FORWARD -> robotController.parkInBoxForward();
                         case SOLVE_MAZE -> robotController.solveMaze();
                         case LOST_ROBOT -> robotController.lostRobot();
@@ -382,8 +387,6 @@ public class MainPanel extends JPanel {
             }
         }
 
-    //    debugMap();
-    //    mapHandler.debugMap();
 
         mapHandler.updateMap(directionList, movementTimesList);
         this.scaledMapPoints = mapHandler.getMap(directionList, movementTimesList);
