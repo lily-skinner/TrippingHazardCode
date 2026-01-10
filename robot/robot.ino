@@ -34,6 +34,8 @@ bool followingLine = false;                         // True if robot is followin
 const int irLineThreshold = 65;                     // Threshold value of analog IR output considered do detect line
 unsigned long previousMillisGoingForward = 0;       // Time when robot last started going forward (used to run line test)
 const int onLineCheckFrequency = 500;               // How often should the line test be run
+const int onLineCheckBreakAfterCompletion = 4000;
+unsigned long onLineCheckBreakMillis = 0;
 unsigned long actionStartMillis = 0;                // Time when the current action has been started
 bool hasMoved = false;                              // True if the robot has moved since it started
 bool flagBoxDetected = false;                       // True if box has been detected (Used for parking in box)
@@ -423,6 +425,7 @@ void route(WiFiClient& c, const String& path, const String& q) {
 void handleForward(WiFiClient& client) {
   followingLine = false;    // Disable line following as the user has explicitly requested that the robot goes forward
   testForSharpTurn = false;
+  onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
   deadEnd = false;
@@ -441,6 +444,7 @@ void handleForward(WiFiClient& client) {
 void handleBackwards(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
   deadEnd = false;
@@ -459,6 +463,7 @@ void handleBackwards(WiFiClient& client) {
 void handleRight(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
   deadEnd = false;
@@ -477,6 +482,7 @@ void handleRight(WiFiClient& client) {
 void handleLeft(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
   deadEnd = false;
@@ -495,6 +501,7 @@ void handleLeft(WiFiClient& client) {
 void handleRotateRight(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
   deadEnd = false;
@@ -513,6 +520,7 @@ void handleRotateRight(WiFiClient& client) {
 void handleRotateLeft(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
   deadEnd = false;
@@ -531,6 +539,7 @@ void handleRotateLeft(WiFiClient& client) {
 void handleStop(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
   deadEnd = false;
@@ -549,6 +558,7 @@ void handleStop(WiFiClient& client) {
 void handleFollowLine(WiFiClient& client) {
   followingLine = true;
   testForSharpTurn = false;
+  onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
   deadEnd = false;
@@ -569,6 +579,7 @@ void handleReverse(WiFiClient& client, const String& q) {
   }
   followingLine = false;
   testForSharpTurn = false;
+  onLineCheckBreakMillis = millis();
   reversing = true;
   parkInBox = false;
   deadEnd = false;
@@ -587,6 +598,7 @@ void handleReverse(WiFiClient& client, const String& q) {
 void handleParkInBoxForward(WiFiClient& client) {
   followingLine = false;
   testForSharpTurn = false;
+  onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = true;
   deadEnd = false;
@@ -604,6 +616,7 @@ void handleParkInBoxForward(WiFiClient& client) {
 void handleSolveMaze(WiFiClient& client) {
   followingLine = true;
   testForSharpTurn = false;
+  onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
   deadEnd = true;
@@ -706,11 +719,12 @@ void loop() {
       emergencyStopTriggered = true;
       followingLine = false;
       testForSharpTurn = false;
+      onLineCheckBreakMillis = millis();
     }
   }
 
   // Run line test if the robot is following a line and has been going forward for the interval 'onLineCheckFrequency'
-  if (followingLine && testForSharpTurn && millis() - previousMillisGoingForward > onLineCheckFrequency) {
+  if (followingLine && testForSharpTurn && millis() - previousMillisGoingForward > onLineCheckFrequency && millis() - onLineCheckBreakMillis > onLineCheckBreakAfterCompletion) {
     checkIfOnLine();
   }
 
@@ -794,9 +808,9 @@ void deadEndHandler(){
   stopAllMotors();
   delay(200);
 
-    while (isLeftIrBelowThreshold()) {
+    while (isRightIrBelowThreshold()) {
       readIRSensors(); 
-      rotateRight();
+      rotateLeft();
       if (firstLine == 0) {
         delay(2000);
         firstLine = 1;
@@ -857,6 +871,8 @@ void checkIfOnLine() {
     Serial.println("After loop 1");
     stopAllMotors();
     delay(500);
+    testForSharpTurn = false;
+    onLineCheckBreakMillis = millis();
   } else if (beforeLastMotionCmd == leftRotation) {
     Serial.print("beforeLastMotionCmd=");
     Serial.println("leftRotation");
@@ -868,15 +884,16 @@ void checkIfOnLine() {
     Serial.println("After loop 1");
     if (isRightIrAboveThreshold()) {
       Serial.println("Enter if statement");
-      while(isRightIrAboveThreshold()) {
-        Serial.println("Enter loop 2");
-        readIRSensors();
-        rotateRight();
-      }
-      Serial.println("After loop 2");
+//       while(isRightIrAboveThreshold()) {
+//         Serial.println("Enter loop 2");
+//         readIRSensors();
+//         rotateRight();
+//       }
+//      Serial.println("After loop 2");
       stopAllMotors();
       delay(500);
       testForSharpTurn = false;
+      onLineCheckBreakMillis = millis();
       return;
     }
     while (isLeftIrBelowThreshold() && millis() - previousMillis < 1200) {
@@ -887,6 +904,8 @@ void checkIfOnLine() {
     Serial.println("After loop 3");
     stopAllMotors();
     delay(500);
+    testForSharpTurn = false;
+    onLineCheckBreakMillis = millis();
   }
 }
 
