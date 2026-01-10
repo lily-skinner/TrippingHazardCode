@@ -34,7 +34,10 @@ bool followingLine = false;                         // True if robot is followin
 const int irLineThreshold = 65;                     // Threshold value of analog IR output considered do detect line
 unsigned long previousMillisGoingForward = 0;       // Time when robot last started going forward (used to run line test)
 const int onLineCheckFrequency = 500;               // How often should the line test be run
-const int onLineCheckBreakAfterCompletion = 4000;
+const int onLineCheckBreakAfterCompletion = 2000;
+const int intersectionHandlingThreshold = 115;
+unsigned long intersectionHandlingMillis = 0;
+bool intersectionHandlingActivated = false;
 unsigned long onLineCheckBreakMillis = 0;
 unsigned long actionStartMillis = 0;                // Time when the current action has been started
 bool hasMoved = false;                              // True if the robot has moved since it started
@@ -723,6 +726,10 @@ void loop() {
     }
   }
 
+  if (followingLine && intersectionHandlingActivated && millis() - intersectionHandlingMillis > intersectionHandlingThreshold) {
+    handleIntersection();
+  }
+
   // Run line test if the robot is following a line and has been going forward for the interval 'onLineCheckFrequency'
   if (followingLine && testForSharpTurn && millis() - previousMillisGoingForward > onLineCheckFrequency && millis() - onLineCheckBreakMillis > onLineCheckBreakAfterCompletion) {
     checkIfOnLine();
@@ -774,12 +781,19 @@ void loop() {
 
 void followLine() {
   if (isRightIrAboveThreshold() && isLeftIrAboveThreshold()) {      // Both IR sensors detect line -> intersection
+    if (!intersectionHandlingActivated) {
+      intersectionHandlingMillis = millis();
+      intersectionHandlingActivated = true;
+    }
     handleIntersection();
   } else if (isRightIrAboveThreshold()) {                                 // Only right IR sensor sees line -> robot is veering to the left, correct by going right
+    intersectionHandlingActivated = false;
     rotateRight();
   } else if (isLeftIrAboveThreshold()) {                                  // Only left IR sensor sees line -> robot is veering to the right, correct by going left
+    intersectionHandlingActivated = false;
     rotateLeft();
   } else {                                                                      // Both IR sensors do NOT see the line -> line should be in the middle, continue going strait
+    intersectionHandlingActivated = false;
     moveForward();
     if (lastMotionCmd == forward && (beforeLastMotionCmd == rightRotation || beforeLastMotionCmd == leftRotation)) {
       Serial.println("Test for sharp turn enabled");
@@ -851,6 +865,7 @@ void handleIntersection() {
     Serial.println("After loop");
     // Robot has found the line, continue along it
   }
+  intersectionHandlingActivated = false;
   moveForward();
 }
 
