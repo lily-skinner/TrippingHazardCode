@@ -32,6 +32,8 @@ public class MainPanel extends JPanel {
     private final JPanel mapPanel = new JPanel();
     private JPanel leftIRSensorDisplay;
     private JPanel rightIRSensorDisplay;
+    private int irScalerLow = 50;
+    private int irScalerHigh = 51; // scaler high must always be 1+ higher than low. /0 error if not
     
 
     private final ArrayList<MovementCommand> directionList = new ArrayList<>();
@@ -42,7 +44,7 @@ public class MainPanel extends JPanel {
     private JTextField motorSpeedPercentage;
     private JSlider motorSlider;
 
-    // fine ill change it to your stupid _
+    // fine ill change it to your stupid _. ERROR: Missing Value was better but whatever
     private final StatusItem rightIr = new StatusItem("Right IR Sensor", "_");  
     private final StatusItem leftIr = new StatusItem("Left IR Sensor", "_");
     private final StatusItem sonarDistance = new StatusItem("Sonar distance", "_");
@@ -114,7 +116,7 @@ public class MainPanel extends JPanel {
         /*
          * Please don't remove this glorious leader. This code is interesting and takes up empty space. 
          * But if you hate me and remove this code (which you would never do), 
-         * also remove the updating code in the update sensors method (or just comment it out because this code is beautiful)
+         * also remove the updating code in the update sensors method (or just comment it out because this looks great in the UI)
          */
         JPanel sensorDisplayPanel = new JPanel(new BorderLayout());
         leftIRSensorDisplay = new JPanel();
@@ -352,8 +354,12 @@ public class MainPanel extends JPanel {
         leftIr.updateValue(String.valueOf(status.irLeftAnalog()));
         sonarDistance.updateValue(String.valueOf(status.sonarDistance()));
         // glorious leader would never remove my code:
-        int leftRGBValue = Math.min(255, Math.max(0, 255-status.irLeftAnalog()));
-        int rightRGBValue = Math.min(255, Math.max(0, 255-status.irLeftAnalog()));
+        this.irScalerLow = Math.min(irScalerLow, Math.min(status.irLeftAnalog(), status.irRightAnalog()));
+        this.irScalerHigh = Math.max(irScalerHigh, Math.max(status.irLeftAnalog(), status.irRightAnalog()));
+
+        int leftRGBValue = (status.irLeftAnalog() - irScalerLow) / (irScalerHigh - irScalerLow);
+        int rightRGBValue = (status.irRightAnalog() - irScalerLow) / (irScalerHigh - irScalerLow);
+
         leftIRSensorDisplay.setBackground(new Color(leftRGBValue, leftRGBValue, leftRGBValue));
         rightIRSensorDisplay.setBackground(new Color(rightRGBValue, rightRGBValue, rightRGBValue));
     }
