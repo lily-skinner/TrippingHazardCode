@@ -836,29 +836,61 @@ void handleIntersection() {
   stopAllMotors();
   delay(500);       // Wait for the robot to stop
   readIRSensors();  // Use faster IR only
+  unsigned long startMillis = millis();
   // Right IR sensor sees line -> continue going along the line the right sensor sees
   if (isRightIrAboveThreshold()) {
     // Rotate with centre of rotation at the front until either sensor stops seeing the line
     // By making sure the left IR sensor also does not see the line, the robot can handle branching intersection such as /-
-    while(isRightIrAboveThreshold() || isLeftIrAboveThreshold()) {
+    while((isRightIrAboveThreshold() || isLeftIrAboveThreshold()) && millis() - startMillis < 1000) {
       readIRSensors();  // Use faster IR only
       rotateRight();
     }
-    while(!isLeftIrAboveThreshold()) {
-      readIRSensors();  // Use faster IR only
-      rotateRight();
+    if (isRightIrAboveThreshold() || isLeftIrAboveThreshold()) {
+      Serial.println("Time expired");
+      while (!isLeftIrAboveThreshold()) {
+        readIRSensors();  // Use faster IR only
+        rotateLeft();
+      }
+    } else {
+      Serial.println("Time did not expire");
+      while(!isLeftIrAboveThreshold() && millis() - startMillis < 1000) {
+        readIRSensors();  // Use faster IR only
+        rotateRight();
+      }
+      if (!isLeftIrAboveThreshold()) {
+        Serial.println("Time expired");
+        while (!isLeftIrAboveThreshold()) {
+          readIRSensors();  // Use faster IR only
+          rotateLeft();
+        }
+      } else {
+        Serial.println("Time did not expire");
+        while(!isLeftIrAboveThreshold() && millis() - startMillis < 1000) {
+          readIRSensors();  // Use faster IR only
+          rotateRight();
+        }
+      }
     }
     // Line is between the sensors, continue following line
   } else {
     // Right IR sensor does not see line -> assume T-section that the robot has driven over
     // Move the robot slightly forward and then rotate it to the right until it sees the line again
-    while(!isRightIrAboveThreshold()) {
+    while(!isRightIrAboveThreshold() && millis() - startMillis < 1000) {
       readIRSensors();  // Use faster IR only
       rotateRight();
     }
-    while(!isLeftIrAboveThreshold()) {
-      readIRSensors();  // Use faster IR only
-      rotateRight();
+    if (!isRightIrAboveThreshold()) {
+      Serial.println("Time expired");
+      while (!isLeftIrAboveThreshold()) {
+        readIRSensors();  // Use faster IR only
+        rotateLeft();
+      }
+    } else {
+      Serial.println("Time did not expire");
+      while(!isLeftIrAboveThreshold()) {
+        readIRSensors();  // Use faster IR only
+        rotateRight();
+      }
     }
     // Robot has found the line, continue along it
   }
