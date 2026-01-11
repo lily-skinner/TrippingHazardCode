@@ -764,9 +764,6 @@ void loop() {
     spiralSearch();
   }
 
-  // delay(5);  // Reduced from 50ms
-             //much more responsive for thin lines
-
   WiFiClient client = server.available();
   if (!client) return;
 
@@ -806,7 +803,6 @@ void followLine() {
     intersectionHandlingActivated = false;
     moveForward();
     if (lastMotionCmd == forward && (beforeLastMotionCmd == rightRotation || beforeLastMotionCmd == leftRotation)) {
-      Serial.println("Test for sharp turn enabled");
       testForSharpTurn = true;
     }
   }
@@ -815,7 +811,7 @@ void followLine() {
 void parkInBoxForward() {
    moveForward();
 
-  if(isLeftIrAboveThreshold() && isRightIrAboveThreshold() && flagBoxDetected == false) {
+  if (isLeftIrAboveThreshold() && isRightIrAboveThreshold() && flagBoxDetected == false) {
     flagBoxDetected = true;
     moveForward();
     delay(100);
@@ -829,7 +825,7 @@ void parkInBoxForward() {
 void deadEndHandler(){
   stopAllMotors();
   delay(200);
-  while (isLeftIrBelowThreshold()) {
+  while (!isLeftIrAboveThreshold()) {
     readIRSensors();
     rotateLeft();
   }
@@ -837,41 +833,33 @@ void deadEndHandler(){
 
 // Sequence of actions to go right at an intersection
 void handleIntersection() {
-  Serial.println("Handle intersection");
-  // delay(200);
   stopAllMotors();
   delay(500);       // Wait for the robot to stop
   readIRSensors();  // Use faster IR only
   // Right IR sensor sees line -> continue going along the line the right sensor sees
   if (isRightIrAboveThreshold()) {
-    Serial.println("Right above threshold");
     // Rotate with centre of rotation at the front until either sensor stops seeing the line
     // By making sure the left IR sensor also does not see the line, the robot can handle branching intersection such as /-
     while(isRightIrAboveThreshold() || isLeftIrAboveThreshold()) {
-      Serial.println("Enter loop");
       readIRSensors();  // Use faster IR only
       rotateRight();
     }
-    while(isLeftIrBelowThreshold()) {
+    while(!isLeftIrAboveThreshold()) {
       readIRSensors();  // Use faster IR only
       rotateRight();
     }
-    Serial.println("After loop");
     // Line is between the sensors, continue following line
   } else {
-    Serial.println("Right below threshold");
     // Right IR sensor does not see line -> assume T-section that the robot has driven over
     // Move the robot slightly forward and then rotate it to the right until it sees the line again
-    while(isRightIrBelowThreshold()) {
-      Serial.println("Enter loop");
+    while(!isRightIrAboveThreshold()) {
       readIRSensors();  // Use faster IR only
       rotateRight();
     }
-    while(isLeftIrBelowThreshold()) {
+    while(!isLeftIrAboveThreshold()) {
       readIRSensors();  // Use faster IR only
       rotateRight();
     }
-    Serial.println("After loop");
     // Robot has found the line, continue along it
   }
   intersectionHandlingActivated = false;
@@ -881,39 +869,23 @@ void handleIntersection() {
 // Sequence of actions to check if robot is on the line
 void checkIfOnLine() {
   // Rotate to the right until the left IR sensor sees the line or until time has passed for the test
-  Serial.println("Check if on line");
   unsigned long previousMillis = millis();
   readIRSensors();
   if (beforeLastMotionCmd == rightRotation) {
-    Serial.print("beforeLastMotionCmd=");
-    Serial.println("rightRotation");
-    while (isRightIrBelowThreshold() && millis() - previousMillis < 1500) {
-      Serial.println("Enter loop 1");
+    while (!isRightIrAboveThreshold() && millis() - previousMillis < 1500) {
       readIRSensors();
       moveBackwards();
     }
-    Serial.println("After loop 1");
     stopAllMotors();
     delay(500);
     testForSharpTurn = false;
     onLineCheckBreakMillis = millis();
   } else if (beforeLastMotionCmd == leftRotation) {
-    Serial.print("beforeLastMotionCmd=");
-    Serial.println("leftRotation");
-    while (isRightIrBelowThreshold() && millis() - previousMillis < 500) {
-      Serial.println("Enter loop 1");
+    while (!isRightIrAboveThreshold() && millis() - previousMillis < 500) {
       readIRSensors();
       rotateLeft();
     }
-    Serial.println("After loop 1");
     if (isRightIrAboveThreshold()) {
-      Serial.println("Enter if statement");
-//       while(isRightIrAboveThreshold()) {
-//         Serial.println("Enter loop 2");
-//         readIRSensors();
-//         rotateRight();
-//       }
-//      Serial.println("After loop 2");
       stopAllMotors();
       delay(500);
       testForSharpTurn = false;
@@ -921,12 +893,10 @@ void checkIfOnLine() {
       return;
     }
     previousMillis = millis();
-    while (isLeftIrBelowThreshold() && millis() - previousMillis < 1500) {
-      Serial.println("Enter loop 3");
+    while (!isLeftIrAboveThreshold() && millis() - previousMillis < 1500) {
       readIRSensors();
       moveBackwards();
     }
-    Serial.println("After loop 3");
     stopAllMotors();
     delay(500);
     testForSharpTurn = false;
@@ -935,11 +905,11 @@ void checkIfOnLine() {
 }
 
 void centerOnLine() {
-  while (isLeftIrBelowThreshold()) {
+  while (!isLeftIrAboveThreshold()) {
     rotateRight();
   }
   unsigned long startMillis = millis();
-  while (isRightIrBelowThreshold()) {
+  while (!isRightIrAboveThreshold()) {
     rotateLeft();
   }
   unsigned long completionMillis = millis() - startMillis;
@@ -1006,7 +976,6 @@ boolean isLeftIrAboveThreshold() {
   } else {
     return true;
   }
-  Serial.println("Left ir above threshold");
   return true;
 }
 
@@ -1017,19 +986,10 @@ boolean isRightIrAboveThreshold() {
       count++;
     }
   }
-  if(count<2){
+  if (count<2){
     return false;
   } else {
     return true;
   }
-  Serial.println("Right ir above threshold");
   return true;
-}
-
-boolean isLeftIrBelowThreshold() {
-  return !isLeftIrAboveThreshold();
-}
-
-boolean isRightIrBelowThreshold() {
-  return !isRightIrAboveThreshold();
 }
