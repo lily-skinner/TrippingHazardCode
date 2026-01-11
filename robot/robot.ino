@@ -31,11 +31,11 @@ char beforeLastMotionCmd = stopped;
 const int stopThreshold = 30;                       // Threshold emergency stop distance (cm)
 bool emergencyStopTriggered = false;                // True if robot engaged emergency stop
 bool followingLine = false;                         // True if robot is following line
-const int irLineThreshold = 55;                     // Threshold value of analog IR output considered do detect line
+const int irLineThreshold = 50;                     // Threshold value of analog IR output considered do detect line
 unsigned long previousMillisGoingForward = 0;       // Time when robot last started going forward (used to run line test)
 const int onLineCheckFrequency = 500;               // How often should the line test be run
 const int onLineCheckBreakAfterCompletion = 2000;
-const int intersectionHandlingThreshold = 200;
+const int intersectionHandlingThreshold = 250;
 unsigned long intersectionHandlingMillis = 0;
 bool intersectionHandlingActivated = false;
 unsigned long onLineCheckBreakMillis = 0;
@@ -43,7 +43,10 @@ unsigned long actionStartMillis = 0;                // Time when the current act
 bool hasMoved = false;                              // True if the robot has moved since it started
 bool flagBoxDetected = false;                       // True if box has been detected (Used for parking in box)
 bool parkInBox = false;                             // I dont remember what this does :)
-bool deadEnd = false;                               // True if robot is solving a maze and activates dead end handling
+bool mazeSolving = false;                           // True if robot is solving a maze and activates dead end handling
+int lineCenteringStart = 2000;
+unsigned long lineCenteringMillis = 0;
+bool centerOnLineEnabled = false;
 
 bool testForSharpTurn = false;
 bool reversing = false;
@@ -64,10 +67,10 @@ int irRightAnalog[3]  = {0,0,0};
 int irLeftAnalog[3]  = {0,0,0};
 
 // Speed configuration (adjustable)
-int speedForward = 65;
+int speedForward = 70;
 int speedBackward = 75;
 int speedTurns = 120;
-int speedRotate = 105;
+int speedRotate = 95;
 int speedSharpFast = 90;
 int speedSharpSlow = 70;
 
@@ -431,7 +434,7 @@ void handleForward(WiFiClient& client) {
   onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
-  deadEnd = false;
+  mazeSolving = false;
   moveForward();
   const char body[] = "Moving Forward";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -450,7 +453,7 @@ void handleBackwards(WiFiClient& client) {
   onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
-  deadEnd = false;
+  mazeSolving = false;
   moveBackwards();
   const char body[] = "Moving Backwards";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -469,7 +472,7 @@ void handleRight(WiFiClient& client) {
   onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
-  deadEnd = false;
+  mazeSolving = false;
   moveRight();
   const char body[] = "Moving Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -488,7 +491,7 @@ void handleLeft(WiFiClient& client) {
   onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
-  deadEnd = false;
+  mazeSolving = false;
   moveLeft();
   const char body[] = "Moving Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -507,7 +510,7 @@ void handleRotateRight(WiFiClient& client) {
   onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
-  deadEnd = false;
+  mazeSolving = false;
   rotateRight();
   const char body[] = "Rotating Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -526,7 +529,7 @@ void handleRotateLeft(WiFiClient& client) {
   onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
-  deadEnd = false;
+  mazeSolving = false;
   rotateLeft();
   const char body[] = "Rotating Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -545,7 +548,7 @@ void handleStop(WiFiClient& client) {
   onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
-  deadEnd = false;
+  mazeSolving = false;
   stopAllMotors();
   const char body[] = "Stopped";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -564,7 +567,7 @@ void handleFollowLine(WiFiClient& client) {
   onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
-  deadEnd = false;
+  mazeSolving = false;
   const char body[] = "Following line";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
@@ -585,7 +588,7 @@ void handleReverse(WiFiClient& client, const String& q) {
   onLineCheckBreakMillis = millis();
   reversing = true;
   parkInBox = false;
-  deadEnd = false;
+  mazeSolving = false;
   reverseStartMillis = millis();
   const char body[] = "Reversing";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -604,7 +607,7 @@ void handleParkInBoxForward(WiFiClient& client) {
   onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = true;
-  deadEnd = false;
+  mazeSolving = false;
   const char body[] = "Parked in Box Forward";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
@@ -622,7 +625,7 @@ void handleSolveMaze(WiFiClient& client) {
   onLineCheckBreakMillis = millis();
   reversing = false;
   parkInBox = false;
-  deadEnd = true;
+  mazeSolving = true;
   const char body[] = "Solving Maze";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
@@ -712,12 +715,12 @@ void loop() {
     sonarDistance = getDistance();
 
     // Dead end handling
-    if (lastMotionCmd == forward && sonarDistance > 0 && sonarDistance <= 15 && deadEnd == true) {
+    if (lastMotionCmd == forward && sonarDistance > 0 && sonarDistance <= 15 && mazeSolving == true) {
       deadEndHandler();
     }
 
     // Emergency stop
-    if (lastMotionCmd == forward && sonarDistance > 0 && sonarDistance <= stopThreshold && deadEnd == false) {
+    if (lastMotionCmd == forward && sonarDistance > 0 && sonarDistance <= stopThreshold && mazeSolving == false) {
       stopAllMotors();
       emergencyStopTriggered = true;
       followingLine = false;
@@ -726,8 +729,15 @@ void loop() {
     }
   }
 
+  if (centerOnLineEnabled && millis() - lineCenteringMillis > lineCenteringStart) {
+    centerOnLine();
+    centerOnLineEnabled = false;
+  }
+
   if (followingLine && intersectionHandlingActivated && millis() - intersectionHandlingMillis > intersectionHandlingThreshold) {
     handleIntersection();
+    centerOnLineEnabled = true;
+    lineCenteringMillis = millis();
   }
 
   // Run line test if the robot is following a line and has been going forward for the interval 'onLineCheckFrequency'
@@ -816,22 +826,13 @@ void parkInBoxForward() {
   }
 }
 
-bool firstLine = 0;
-
 void deadEndHandler(){
   stopAllMotors();
   delay(200);
-
-    while (isRightIrBelowThreshold()) {
-      readIRSensors(); 
-      rotateLeft();
-      if (firstLine == 0) {
-        delay(2000);
-        firstLine = 1;
-      }
-    }
-
-    firstLine = 0;
+  while (isLeftIrBelowThreshold()) {
+    readIRSensors();
+    rotateLeft();
+  }
 }
 
 // Sequence of actions to go right at an intersection
@@ -849,7 +850,11 @@ void handleIntersection() {
     while(isRightIrAboveThreshold() || isLeftIrAboveThreshold()) {
       Serial.println("Enter loop");
       readIRSensors();  // Use faster IR only
-      rotateRightSharp();
+      rotateRight();
+    }
+    while(isLeftIrBelowThreshold()) {
+      readIRSensors();  // Use faster IR only
+      rotateRight();
     }
     Serial.println("After loop");
     // Line is between the sensors, continue following line
@@ -859,6 +864,10 @@ void handleIntersection() {
     // Move the robot slightly forward and then rotate it to the right until it sees the line again
     while(isRightIrBelowThreshold()) {
       Serial.println("Enter loop");
+      readIRSensors();  // Use faster IR only
+      rotateRight();
+    }
+    while(isLeftIrBelowThreshold()) {
       readIRSensors();  // Use faster IR only
       rotateRight();
     }
@@ -925,6 +934,23 @@ void checkIfOnLine() {
   }
 }
 
+void centerOnLine() {
+  while (isLeftIrBelowThreshold()) {
+    rotateRight();
+  }
+  unsigned long startMillis = millis();
+  while (isRightIrBelowThreshold()) {
+    rotateLeft();
+  }
+  unsigned long completionMillis = millis() - startMillis;
+  startMillis = millis();
+  while (millis() - startMillis < completionMillis) {
+    rotateRight();
+  }
+  stopAllMotors();
+}
+
+
 void spiralSearch() {
   if (isLeftIrAboveThreshold() || isRightIrAboveThreshold()) {
     spiralSearching = false;
@@ -969,20 +995,32 @@ void readIRSensors() {
 }
 
 boolean isLeftIrAboveThreshold() {
+  int count=0;
   for (int i=0; i < 3; i++) {
-    if (irLeftAnalog[i] <= irLineThreshold) {
-      return false;
+    if (irLeftAnalog[i] > irLineThreshold) {
+      count++;
     }
+  }
+  if(count<2){
+    return false;
+  } else {
+    return true;
   }
   Serial.println("Left ir above threshold");
   return true;
 }
 
 boolean isRightIrAboveThreshold() {
+  int count=0;
   for (int i=0; i < 3; i++) {
-    if (irRightAnalog[i] <= irLineThreshold) {
-      return false;
+    if (irRightAnalog[i] > irLineThreshold) {
+      count++;
     }
+  }
+  if(count<2){
+    return false;
+  } else {
+    return true;
   }
   Serial.println("Right ir above threshold");
   return true;
