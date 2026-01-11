@@ -31,11 +31,11 @@ char beforeLastMotionCmd = stopped;
 const int stopThreshold = 30;                       // Threshold emergency stop distance (cm)
 bool emergencyStopTriggered = false;                // True if robot engaged emergency stop
 bool followingLine = false;                         // True if robot is following line
-const int irLineThreshold = 65;                     // Threshold value of analog IR output considered do detect line
+const int irLineThreshold = 55;                     // Threshold value of analog IR output considered do detect line
 unsigned long previousMillisGoingForward = 0;       // Time when robot last started going forward (used to run line test)
 const int onLineCheckFrequency = 500;               // How often should the line test be run
 const int onLineCheckBreakAfterCompletion = 2000;
-const int intersectionHandlingThreshold = 115;
+const int intersectionHandlingThreshold = 200;
 unsigned long intersectionHandlingMillis = 0;
 bool intersectionHandlingActivated = false;
 unsigned long onLineCheckBreakMillis = 0;
@@ -64,7 +64,7 @@ int irRightAnalog[3]  = {0,0,0};
 int irLeftAnalog[3]  = {0,0,0};
 
 // Speed configuration (adjustable)
-int speedForward = 75;
+int speedForward = 65;
 int speedBackward = 75;
 int speedTurns = 120;
 int speedRotate = 105;
@@ -712,7 +712,7 @@ void loop() {
     sonarDistance = getDistance();
 
     // Dead end handling
-    if (lastMotionCmd == forward && sonarDistance > 0 && sonarDistance <= 10 && deadEnd == true) {
+    if (lastMotionCmd == forward && sonarDistance > 0 && sonarDistance <= 15 && deadEnd == true) {
       deadEndHandler();
     }
 
@@ -878,7 +878,7 @@ void checkIfOnLine() {
   if (beforeLastMotionCmd == rightRotation) {
     Serial.print("beforeLastMotionCmd=");
     Serial.println("rightRotation");
-    while (isRightIrBelowThreshold() && millis() - previousMillis < 1200) {
+    while (isRightIrBelowThreshold() && millis() - previousMillis < 1500) {
       Serial.println("Enter loop 1");
       readIRSensors();
       moveBackwards();
@@ -911,7 +911,8 @@ void checkIfOnLine() {
       onLineCheckBreakMillis = millis();
       return;
     }
-    while (isLeftIrBelowThreshold() && millis() - previousMillis < 1200) {
+    previousMillis = millis();
+    while (isLeftIrBelowThreshold() && millis() - previousMillis < 1500) {
       Serial.println("Enter loop 3");
       readIRSensors();
       moveBackwards();
