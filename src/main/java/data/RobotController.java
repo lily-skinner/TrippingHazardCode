@@ -126,26 +126,6 @@ public class RobotController {
     }
 
     /**
-     * Special maneuver three point turn
-     * @throws IOException
-     * @throws InterruptedException
-     * @throws HttpConnectTimeoutException Thrown when the communication times out
-     */
-    public void threePointTurn() throws IOException, InterruptedException {
-        getResource(baseUrl + "threePointTurn");
-    }
-
-    /**
-     * Special maneuver U-turn
-     * @throws IOException
-     * @throws InterruptedException
-     * @throws HttpConnectTimeoutException Thrown when the communication times out
-     */
-    public void uTurn() throws IOException, InterruptedException {
-        getResource(baseUrl + "uTurn");
-    }
-
-    /**
      * Special maneuver park in box forward
      * @throws IOException
      * @throws InterruptedException

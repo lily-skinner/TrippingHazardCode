@@ -47,6 +47,7 @@ bool mazeSolving = false;                           // True if robot is solving 
 int lineCenteringStart = 2000;
 unsigned long lineCenteringMillis = 0;
 bool centerOnLineEnabled = false;
+bool raceMode = false;
 
 bool testForSharpTurn = false;
 bool reversing = false;
@@ -426,6 +427,10 @@ void route(WiFiClient& c, const String& path, const String& q) {
     handleSolveMaze(c);
     return;
   }
+  if (path == "/raceMode") {
+    handleRaceMode(c);
+    return;
+  }
 }
 
 void handleForward(WiFiClient& client) {
@@ -435,6 +440,7 @@ void handleForward(WiFiClient& client) {
   reversing = false;
   parkInBox = false;
   mazeSolving = false;
+  raceMode = false;
   moveForward();
   const char body[] = "Moving Forward";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -454,6 +460,7 @@ void handleBackwards(WiFiClient& client) {
   reversing = false;
   parkInBox = false;
   mazeSolving = false;
+  raceMode = false;
   moveBackwards();
   const char body[] = "Moving Backwards";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -473,6 +480,7 @@ void handleRight(WiFiClient& client) {
   reversing = false;
   parkInBox = false;
   mazeSolving = false;
+  raceMode = false;
   moveRight();
   const char body[] = "Moving Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -492,6 +500,7 @@ void handleLeft(WiFiClient& client) {
   reversing = false;
   parkInBox = false;
   mazeSolving = false;
+  raceMode = false;
   moveLeft();
   const char body[] = "Moving Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -511,6 +520,7 @@ void handleRotateRight(WiFiClient& client) {
   reversing = false;
   parkInBox = false;
   mazeSolving = false;
+  raceMode = false;
   rotateRight();
   const char body[] = "Rotating Right";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -530,6 +540,7 @@ void handleRotateLeft(WiFiClient& client) {
   reversing = false;
   parkInBox = false;
   mazeSolving = false;
+  raceMode = false;
   rotateLeft();
   const char body[] = "Rotating Left";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -549,6 +560,7 @@ void handleStop(WiFiClient& client) {
   reversing = false;
   parkInBox = false;
   mazeSolving = false;
+  raceMode = false;
   stopAllMotors();
   const char body[] = "Stopped";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -568,6 +580,7 @@ void handleFollowLine(WiFiClient& client) {
   reversing = false;
   parkInBox = false;
   mazeSolving = false;
+  raceMode = false;
   const char body[] = "Following line";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
@@ -589,6 +602,7 @@ void handleReverse(WiFiClient& client, const String& q) {
   reversing = true;
   parkInBox = false;
   mazeSolving = false;
+  raceMode = false;
   reverseStartMillis = millis();
   const char body[] = "Reversing";
   client.print("HTTP/1.1 200 OK\r\n");
@@ -608,6 +622,7 @@ void handleParkInBoxForward(WiFiClient& client) {
   reversing = false;
   parkInBox = true;
   mazeSolving = false;
+  raceMode = false;
   const char body[] = "Parked in Box Forward";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
@@ -626,7 +641,27 @@ void handleSolveMaze(WiFiClient& client) {
   reversing = false;
   parkInBox = false;
   mazeSolving = true;
+  raceMode = false;
   const char body[] = "Solving Maze";
+  client.print("HTTP/1.1 200 OK\r\n");
+  client.print("Content-Type: text/html\r\n");
+  client.print("Connection: close\r\n");
+  client.print("Content-Length: ");
+  client.print(sizeof(body) - 1);
+  client.print("\r\n\r\n");
+  client.print(body);
+  delay(1);
+}
+
+void handleRaceMode(WiFiClient& client) {
+  followingLine = false;
+  testForSharpTurn = false;
+  onLineCheckBreakMillis = millis();
+  reversing = false;
+  parkInBox = false;
+  mazeSolving = false;
+  raceMode = true;
+  const char body[] = "Race mode enabled";
   client.print("HTTP/1.1 200 OK\r\n");
   client.print("Content-Type: text/html\r\n");
   client.print("Connection: close\r\n");
@@ -725,6 +760,7 @@ void loop() {
       emergencyStopTriggered = true;
       followingLine = false;
       testForSharpTurn = false;
+      raceMode = false;
       onLineCheckBreakMillis = millis();
     }
   }
@@ -743,6 +779,10 @@ void loop() {
   // Run line test if the robot is following a line and has been going forward for the interval 'onLineCheckFrequency'
   if (followingLine && testForSharpTurn && millis() - previousMillisGoingForward > onLineCheckFrequency && millis() - onLineCheckBreakMillis > onLineCheckBreakAfterCompletion) {
     checkIfOnLine();
+  }
+
+  if (raceMode) {
+    race();
   }
 
   if (followingLine) {
@@ -783,6 +823,18 @@ void loop() {
   client.stop();
   if (shouldClear) {
     clearMotionCmdLog();
+  }
+}
+
+void race() {
+  if (isRightIrAboveThreshold() && isLeftIrAboveThreshold()) {      // Both IR sensors detect line -> intersection
+    rotateRight();
+  } else if (isRightIrAboveThreshold()) {                                 // Only right IR sensor sees line -> robot is veering to the left, correct by going right
+    rotateRight();
+  } else if (isLeftIrAboveThreshold()) {                                  // Only left IR sensor sees line -> robot is veering to the right, correct by going left
+    rotateLeft();
+  } else {                                                                      // Both IR sensors do NOT see the line -> line should be in the middle, continue going strait
+    moveForward();
   }
 }
 
