@@ -6,7 +6,7 @@ import java.awt.Point;
 import java.util.ArrayList;
 
 public class MapHandler {
-    private double radiansPerSecond = 1.15; // used for tuning the angle of turns // 3.15 seconds per rotation is 1.99466... radians per second. (360/3.15) * (pi/180) // TODO: Measure more accurately
+    private double radiansPerSecond = 1.0; // used for tuning the angle of turns, accurately measured
     private double robotAngle; // used for tracking what direction the robot is looking. The double represents radians
     private final Point mapSize;
     private final ArrayList<Point.Double> pointsList; // Unscaled version of the map.

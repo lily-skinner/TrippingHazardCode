@@ -841,7 +841,7 @@ void handleIntersection() {
   if (isRightIrAboveThreshold()) {
     // Rotate with centre of rotation at the front until either sensor stops seeing the line
     // By making sure the left IR sensor also does not see the line, the robot can handle branching intersection such as /-
-    while((isRightIrAboveThreshold() || isLeftIrAboveThreshold()) && millis() - startMillis < 1000) {
+    while((isRightIrAboveThreshold() || isLeftIrAboveThreshold()) && millis() - startMillis < 1500) {
       readIRSensors();  // Use faster IR only
       rotateRight();
     }
@@ -853,7 +853,7 @@ void handleIntersection() {
       }
     } else {
       Serial.println("Time did not expire");
-      while(!isLeftIrAboveThreshold() && millis() - startMillis < 1000) {
+      while(!isLeftIrAboveThreshold() && millis() - startMillis < 1500) {
         readIRSensors();  // Use faster IR only
         rotateRight();
       }
@@ -865,7 +865,7 @@ void handleIntersection() {
         }
       } else {
         Serial.println("Time did not expire");
-        while(!isLeftIrAboveThreshold() && millis() - startMillis < 1000) {
+        while(!isLeftIrAboveThreshold()) {
           readIRSensors();  // Use faster IR only
           rotateRight();
         }
@@ -875,7 +875,7 @@ void handleIntersection() {
   } else {
     // Right IR sensor does not see line -> assume T-section that the robot has driven over
     // Move the robot slightly forward and then rotate it to the right until it sees the line again
-    while(!isRightIrAboveThreshold() && millis() - startMillis < 1000) {
+    while(!isRightIrAboveThreshold() && millis() - startMillis < 1500) {
       readIRSensors();  // Use faster IR only
       rotateRight();
     }
