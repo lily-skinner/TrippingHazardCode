@@ -32,9 +32,9 @@ public class MainPanel extends JPanel {
     private final JPanel mapPanel = new JPanel();
     private JPanel leftIRSensorDisplay;
     private JPanel rightIRSensorDisplay;
-    private int irScalerLow = 50;
-    private int irScalerHigh = 51; // scaler high must always be 1+ higher than low. /0 error if not
-    
+    private int irScalerLeftLow = 50;
+    private scalerValues leftScaler = new scalerValues();
+    private scalerValues rightScaler = new scalerValues();
 
     private final ArrayList<MovementCommand> directionList = new ArrayList<>();
     private final ArrayList<Double> movementTimesList = new ArrayList<>();
@@ -354,11 +354,18 @@ public class MainPanel extends JPanel {
         leftIr.updateValue(String.valueOf(status.irLeftAnalog()));
         sonarDistance.updateValue(String.valueOf(status.sonarDistance()));
         // glorious leader would never remove my code:
-        this.irScalerLow = Math.min(irScalerLow, Math.min(status.irLeftAnalog(), status.irRightAnalog()));
-        this.irScalerHigh = Math.max(irScalerHigh, Math.max(status.irLeftAnalog(), status.irRightAnalog()));
 
-        int leftRGBValue = (status.irLeftAnalog() - irScalerLow) / (irScalerHigh - irScalerLow);
-        int rightRGBValue = (status.irRightAnalog() - irScalerLow) / (irScalerHigh - irScalerLow);
+        leftScaler.updateValues(status.irLeftAnalog());
+        rightScaler.updateValues(status.irRightAnalog());
+        int leftRGBValue = 255 - (int) ((double) (status.irLeftAnalog() - leftScaler.getLow()) / (double) (leftScaler.getHigh() - leftScaler.getLow()) * 255);
+        int rightRGBValue = 255 - (int) ((double) (status.irRightAnalog() - rightScaler.getLow()) / (double) (rightScaler.getHigh() - rightScaler.getLow()) * 255);
+
+        // System.out.println("Left");
+        // System.out.println("Raw: " + status.irLeftAnalog() + " Scaled: " + leftRGBValue);
+        // System.err.println("(" + leftScaler.getLow() + ", " + leftScaler.getHigh() + ")");
+        // System.out.println("Right");
+        // System.out.println("Raw: " + status.irRightAnalog() + " Scaled: " + rightRGBValue);
+        // System.err.println("(" + rightScaler.getLow() + ", " + rightScaler.getHigh() + ")");
 
         leftIRSensorDisplay.setBackground(new Color(leftRGBValue, leftRGBValue, leftRGBValue));
         rightIRSensorDisplay.setBackground(new Color(rightRGBValue, rightRGBValue, rightRGBValue));
@@ -400,6 +407,37 @@ public class MainPanel extends JPanel {
         mapPanel.repaint();
         directionList.clear();
         movementTimesList.clear();
+    }
+
+    private class scalerValues {
+        private final double decayAmount = .1;
+        private double low;
+        private double high;
+        public scalerValues(int low, int high) {
+            this.low = low;
+            this.high = high;
+        }
+
+        public scalerValues() {}
+
+        /**
+         * Updates values with min/max. 
+         * @param newValue
+         */
+        public void updateValues(int newValue) {
+            this.low += decayAmount;
+            this.high -= decayAmount;
+            this.low = Math.min(this.low, newValue);
+            this.high = Math.max(this.high, newValue);
+        }
+
+        public int getLow() {
+            return Math.max(0, (int)low);
+        }
+
+        public int getHigh() {
+            return (int)high;
+        }
     }
 
     /**
