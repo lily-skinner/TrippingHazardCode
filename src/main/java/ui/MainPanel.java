@@ -39,7 +39,6 @@ public class MainPanel extends JPanel {
     private final ArrayList<Double> movementTimesList = new ArrayList<>();
     private Point[] scaledMapPoints = new Point[0];
     private int reverseDistance = 10;
-    private int motorSpeed = 100;
     private final JTextField motorSpeedPercentage;
     private final JSlider motorSlider;
 
@@ -174,7 +173,6 @@ public class MainPanel extends JPanel {
                     mapHandler.setMotorSpeedModifier(slider.getValue());
                 }
                 motorSpeedPercentage.setText(String.valueOf(motorSlider.getValue()));
-                this.motorSpeed = motorSlider.getValue();
             } catch (IOException | InterruptedException e) {
                 System.err.println("ERROR: Motor slider error: " + e.getMessage());
             }
@@ -183,7 +181,6 @@ public class MainPanel extends JPanel {
             try {
                 motorSlider.setValue(Math.max(0, Math.min(300, Integer.parseInt(motorSpeedPercentage.getText()))));
                 motorSpeedPercentage.setText(String.valueOf(Math.max(0, Math.min(300, Integer.parseInt(motorSpeedPercentage.getText())))));
-                this.motorSpeed = motorSlider.getValue();
             } catch (NumberFormatException error) {
                 System.err.println("ERROR: Motor speed display error: " + error.getMessage());
             }
@@ -365,7 +362,6 @@ public class MainPanel extends JPanel {
                 this.directionList.add(MovementCommand.STOP);
             }
         }
-
 
         mapHandler.updateMap(directionList, movementTimesList);
         this.scaledMapPoints = mapHandler.getMap(directionList, movementTimesList);
