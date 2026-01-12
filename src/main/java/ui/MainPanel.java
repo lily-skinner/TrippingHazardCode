@@ -19,7 +19,7 @@ public class MainPanel extends JPanel {
     /*
      * Seconds to drive 88 cm
      * 5.57 4.95 5.14 5.16 4.83
-     * 5.13 seconds on avarage to go 88 cm
+     * 5.13 seconds on average to go 88 cm
      * 58.295454545 ms / cm average
      */
     private final double MS_PER_CM_SPEED = 58.295454545;
@@ -28,23 +28,21 @@ public class MainPanel extends JPanel {
     private final RobotController robotController;
     private final MapHandler mapHandler;
     private final JPanel movementControlsPanel = new JPanel(new GridLayout(2, 3));
-    private final JPanel specialMovementPannel = new JPanel(new GridLayout(1,5));
+    private final JPanel specialMovementPanel = new JPanel(new GridLayout(1,5));
     private final JPanel mapPanel = new JPanel();
-    private JPanel leftIRSensorDisplay;
-    private JPanel rightIRSensorDisplay;
-    private int irScalerLeftLow = 50;
-    private scalerValues leftScaler = new scalerValues();
-    private scalerValues rightScaler = new scalerValues();
+    private final JPanel leftIRSensorDisplay;
+    private final JPanel rightIRSensorDisplay;
+    private final scalerValues leftScaler = new scalerValues();
+    private final scalerValues rightScaler = new scalerValues();
 
     private final ArrayList<MovementCommand> directionList = new ArrayList<>();
     private final ArrayList<Double> movementTimesList = new ArrayList<>();
     private Point[] scaledMapPoints = new Point[0];
     private int reverseDistance = 10;
     private int motorSpeed = 100;
-    private JTextField motorSpeedPercentage;
-    private JSlider motorSlider;
+    private final JTextField motorSpeedPercentage;
+    private final JSlider motorSlider;
 
-    // fine ill change it to your stupid _. ERROR: Missing Value was better but whatever
     private final StatusItem rightIr = new StatusItem("Right IR Sensor", "_");  
     private final StatusItem leftIr = new StatusItem("Left IR Sensor", "_");
     private final StatusItem sonarDistance = new StatusItem("Sonar distance", "_");
@@ -112,12 +110,7 @@ public class MainPanel extends JPanel {
         statusPanel.add(leftIr);
         statusPanel.add(sonarDistance);
 
-        // Intuitive sensor displays
-        /*
-         * Please don't remove this glorious leader. This code is interesting and takes up empty space. 
-         * But if you hate me and remove this code (which you would never do), 
-         * also remove the updating code in the update sensors method (or just comment it out because this looks great in the UI)
-         */
+        // Sensor displays
         JPanel sensorDisplayPanel = new JPanel(new BorderLayout());
         leftIRSensorDisplay = new JPanel();
         rightIRSensorDisplay = new JPanel();
@@ -173,7 +166,6 @@ public class MainPanel extends JPanel {
         motorSlider.setMajorTickSpacing(100);
         motorSlider.setMinorTickSpacing(10);
         motorSlider.setPaintTicks(true);
-
         motorSlider.addChangeListener(event -> {
             JSlider slider = (JSlider) event.getSource();
             try {
@@ -187,8 +179,7 @@ public class MainPanel extends JPanel {
                 System.err.println("ERROR: Motor slider error: " + e.getMessage());
             }
         });
-
-        motorSpeedPercentage.addActionListener(e -> {
+        motorSpeedPercentage.addActionListener(_ -> {
             try {
                 motorSlider.setValue(Math.max(0, Math.min(300, Integer.parseInt(motorSpeedPercentage.getText()))));
                 motorSpeedPercentage.setText(String.valueOf(Math.max(0, Math.min(300, Integer.parseInt(motorSpeedPercentage.getText())))));
@@ -213,7 +204,7 @@ public class MainPanel extends JPanel {
         motorSpeedPercentage.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
         text.setBackground(Theme.BACKGROUND_COLOR);
         percentage.setBackground(Theme.BACKGROUND_COLOR);
-        specialMovementPannel.setBackground(Theme.BACKGROUND_COLOR);
+        specialMovementPanel.setBackground(Theme.BACKGROUND_COLOR);
 
         motorSpeedDisplay.setForeground(Theme.TEXT_COLOR);
         motorSpeedPercentage.setForeground(Theme.TEXT_COLOR);
@@ -229,8 +220,7 @@ public class MainPanel extends JPanel {
         reverseDistanceUserInput.setBackground(Theme.BACKGROUND_LIGHT_VARIANT_COLOR);
         reverseDistanceUserInput.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
         reverseDistanceUserInput.setForeground(Theme.TEXT_COLOR);
-
-        reverseDistanceUserInput.addActionListener(e -> {
+        reverseDistanceUserInput.addActionListener(_ -> {
             try {
                 if (Integer.parseInt(reverseDistanceUserInput.getText()) < 0) {
                     reverseDistanceUserInput.setText("0");
@@ -243,6 +233,7 @@ public class MainPanel extends JPanel {
             }
         });
 
+        // Reverse panel
         JPanel reversePanel = new JPanel(new BorderLayout());
         reversePanel.setBackground(Theme.BACKGROUND_COLOR);
         reversePanel.add(reverseDistanceText, BorderLayout.WEST);
@@ -252,10 +243,12 @@ public class MainPanel extends JPanel {
         JPanel eastPanel = new JPanel(new BorderLayout());
         eastPanel.add(mapPanel, BorderLayout.CENTER);
 
+        // South panel
         JPanel southPanel = new JPanel(new BorderLayout());
-        southPanel.add(specialMovementPannel, BorderLayout.NORTH);
+        southPanel.add(specialMovementPanel, BorderLayout.NORTH);
         southPanel.setBackground(Theme.BACKGROUND_COLOR);
 
+        // Motor control panel
         JPanel motorControlPanel = new JPanel(new BorderLayout());
         southPanel.add(motorControlPanel, BorderLayout.EAST);
         southPanel.add(reversePanel, BorderLayout.WEST);
@@ -322,28 +315,9 @@ public class MainPanel extends JPanel {
                 System.err.println("ERROR: Toggle button (specialMovementCommand) error: " + e.getMessage());
             }
         });
-        specialMovementPannel.add(toggleButton);
+        specialMovementPanel.add(toggleButton);
         toggleButton.setBorder(BorderFactory.createLineBorder(Theme.BORDER_COLOR, Theme.BORDER_THICKNESS));
     }
-    // TODO: Remove only at the very end. Might use later
-    // private void addPushButton(String label, SpecialMovementCommand specialMovementCommand) {
-    //     SimpleButton simpleButton = new SimpleButton(label);
-    //     simpleButton.addActionListener(_ -> {
-    //         try {
-    //             switch (specialMovementCommand) {
-    //                 case REVERSE -> robotController.reverse();
-    //                 case REVERSE_CORNER -> robotController.reverseCorner();
-    //                 case THREE_POINT_TURN -> robotController.threePointTurn();
-    //                 case U_TURN -> robotController.uTurn();
-    //                 case PARK_IN_BOX_FORWARD -> robotController.parkInBoxForward();
-    //                 case EMERGENCY_STOP -> robotController.stop();
-    //             }
-    //         } catch (IOException | InterruptedException e) {
-    //             System.err.println("Push button error:\n" + e.getMessage());
-    //         }
-    //     });
-    //     specialMovementPannel.add(simpleButton);
-    // }
 
     /**
      * Update the stats in the UI with new values
@@ -353,19 +327,11 @@ public class MainPanel extends JPanel {
         rightIr.updateValue(String.valueOf(status.irRightAnalog()));
         leftIr.updateValue(String.valueOf(status.irLeftAnalog()));
         sonarDistance.updateValue(String.valueOf(status.sonarDistance()));
-        // glorious leader would never remove my code:
 
         leftScaler.updateValues(status.irLeftAnalog());
         rightScaler.updateValues(status.irRightAnalog());
         int leftRGBValue = 255 - (int) ((double) (status.irLeftAnalog() - leftScaler.getLow()) / (double) (leftScaler.getHigh() - leftScaler.getLow()) * 255);
         int rightRGBValue = 255 - (int) ((double) (status.irRightAnalog() - rightScaler.getLow()) / (double) (rightScaler.getHigh() - rightScaler.getLow()) * 255);
-
-        // System.out.println("Left");
-        // System.out.println("Raw: " + status.irLeftAnalog() + " Scaled: " + leftRGBValue);
-        // System.err.println("(" + leftScaler.getLow() + ", " + leftScaler.getHigh() + ")");
-        // System.out.println("Right");
-        // System.out.println("Raw: " + status.irRightAnalog() + " Scaled: " + rightRGBValue);
-        // System.err.println("(" + rightScaler.getLow() + ", " + rightScaler.getHigh() + ")");
 
         leftIRSensorDisplay.setBackground(new Color(leftRGBValue, leftRGBValue, leftRGBValue));
         rightIRSensorDisplay.setBackground(new Color(rightRGBValue, rightRGBValue, rightRGBValue));
@@ -409,20 +375,16 @@ public class MainPanel extends JPanel {
         movementTimesList.clear();
     }
 
-    private class scalerValues {
+    private static class scalerValues {
         private final double decayAmount = .1;
         private double low;
         private double high;
-        public scalerValues(int low, int high) {
-            this.low = low;
-            this.high = high;
-        }
 
         public scalerValues() {}
 
         /**
          * Updates values with min/max. 
-         * @param newValue
+         * @param newValue New value
          */
         public void updateValues(int newValue) {
             this.low += decayAmount;

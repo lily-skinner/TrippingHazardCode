@@ -116,16 +116,6 @@ public class RobotController {
     }
 
     /**
-     * Special maneuver reverse corner
-     * @throws IOException
-     * @throws InterruptedException
-     * @throws HttpConnectTimeoutException Thrown when the communication times out
-     */
-    public void reverseCorner() throws IOException, InterruptedException {
-        getResource(baseUrl + "reverseCorner");
-    }
-
-    /**
      * Special maneuver park in box forward
      * @throws IOException
      * @throws InterruptedException
@@ -146,7 +136,7 @@ public class RobotController {
     }
 
     /**
-     * Race track mode
+     * Racetrack mode
      * @throws IOException
      * @throws InterruptedException
      * @throws HttpConnectTimeoutException Thrown when the communication times out
